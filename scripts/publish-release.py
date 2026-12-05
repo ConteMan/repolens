@@ -10,6 +10,10 @@ parser.add_argument("bundle", type=Path, help="Extracted release workflow artifa
 parser.add_argument("notes", type=Path, help="Release notes")
 parser.add_argument("--publish", action="store_true", help="Publish the draft after verification")
 args = parser.parse_args()
+notes = args.notes.read_text(encoding="utf-8").strip()
+chinese, separator, english = notes.partition("\n## English\n")
+if not (chinese.startswith("## 中文\n") and chinese.removeprefix("## 中文\n").strip() and separator and english.strip()):
+    raise SystemExit("Expected nonempty release notes under ## 中文 followed by ## English")
 root = Path(__file__).resolve().parents[1]
 version = json.loads((root / "cmd/repolens-desktop/mygo.json").read_text())["version"]
 tag = f"v{version}"
@@ -45,8 +49,10 @@ existing = next((r for r in releases if r["tagName"] == tag), None)
 if existing and not existing["isDraft"]:
     raise SystemExit(f"{tag} is already public")
 if not existing:
-    gh("release", "create", tag, "--verify-tag", "--draft", "--title", f"Repolens {version}",
+    gh("release", "create", tag, "--verify-tag", "--draft", "--title", tag,
        "--notes-file", str(args.notes))
+else:
+    gh("release", "edit", tag, "--title", tag, "--notes-file", str(args.notes))
 
 
 def remote_assets():

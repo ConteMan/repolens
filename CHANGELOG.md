@@ -9,10 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.11.0] - 2026-12-05
 
+### 中文
+
 - 浮动和固定侧栏现在共用宽度，均可拖动或用键盘调整。鼠标停留半秒才高亮分割线，文件树的展开、收起和定位按钮也更易辨认。
 - Markdown 代码块支持查看语言和复制代码，工具按需显示，行内代码的背景更清晰。
 - 文件信息可复制完整提交哈希、悬停查看或展开完整提交说明。复制路径和代码后会显示操作结果。
 - 统一了搜索弹窗、面包屑和顶栏菜单的按钮与图标样式。切换语言时顶栏保持对齐，正文链接的下划线与文字之间留有间距。
+
+### English
+
+- Floating and pinned sidebars share the same width and can be resized by dragging or with the keyboard. The divider highlights after half a second of hovering. The file tree also has clearer icons for expanding, collapsing, and locating the current file.
+- Markdown code blocks show the language and copy button when needed. Inline code has a more distinct background.
+- File details let you copy the full commit hash and read the full commit message by hovering or expanding it. Copying a path or code now shows feedback.
+- Search, breadcrumbs, and top-bar menus use consistent buttons and icons. Switching languages keeps the toolbar aligned, and links in documents have more space beneath the text.
 
 ## [1.10.0]
 
