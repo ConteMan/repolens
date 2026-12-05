@@ -94,6 +94,10 @@ test("pjax navigation closes the drawer and drops previous terms", async ({ page
 
 test("persists interface language through PJAX history and isolates deployments", async ({ page }) => {
   await page.goto(`${siteURL}/first/view/README.md/`);
+  const toolbarPositions = () => page.locator(".topbar > .tb-group:last-child button:visible").evaluateAll(buttons =>
+    buttons.map(button => [button.id, button.getBoundingClientRect().x, button.getBoundingClientRect().y])
+  );
+  const positionsBeforeSwitch = await toolbarPositions();
   const language = page.getByRole("button", { name: "界面语言" });
   await language.click();
   const rows = await page.locator("#language-menu label").evaluateAll(labels =>
@@ -106,6 +110,7 @@ test("persists interface language through PJAX history and isolates deployments"
   await language.click();
   await page.getByRole("radio", { name: "English" }).click();
 
+  expect(await toolbarPositions()).toEqual(positionsBeforeSwitch);
   const term = page.locator("a.term").first();
   await expect(term).toHaveAttribute("aria-label", "广告聚合 (term, view definition)");
   await expect(term).toHaveText("广告聚合");

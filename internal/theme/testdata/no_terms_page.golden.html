@@ -34,8 +34,9 @@
   <symbol id="icon-info" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.7"/><path d="M8 7.2V11"/><circle cx="8" cy="5" r=".35"/></symbol>
   <symbol id="icon-commit" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M1.5 8h4.3M10.2 8h4.3"/></symbol>
   <symbol id="icon-pin" viewBox="0 0 16 16"><path d="M6 2.5h4l.5 5 2 2h-9l2-2z"/><path d="M8 9.5V14"/></symbol>
-  <symbol id="icon-expand-all" viewBox="0 0 16 16"><path d="M3 2.5h10M4.5 6L8 9.5 11.5 6M3 13.5h10"/></symbol>
-  <symbol id="icon-collapse-all" viewBox="0 0 16 16"><path d="M3 2.5h10M4.5 10L8 6.5 11.5 10M3 13.5h10"/></symbol>
+  <symbol id="icon-expand-all" viewBox="0 0 16 16"><path d="M2 10V2h8"/><rect x="5" y="5" width="9" height="9" rx="1"/><path d="M7 9.5h5M9.5 7v5"/></symbol>
+  <symbol id="icon-collapse-all" viewBox="0 0 16 16"><path d="M2 10V2h8"/><rect x="5" y="5" width="9" height="9" rx="1"/><path d="M7 9.5h5"/></symbol>
+  <symbol id="icon-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-1h-8v8h1"/></symbol>
   <symbol id="icon-locate" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3.5"/><path d="M8 1.5V4M8 12v2.5M1.5 8H4M12 8h2.5"/></symbol>
 </svg>
 <header class="topbar">
@@ -72,7 +73,7 @@
             <label><input type="radio" name="layout-align" value="right"><span class="layout-option"><span class="layout-icon" aria-hidden="true"></span><span data-i18n="align_right">靠右</span></span></label>
           </div>
         </fieldset>
-        <button class="tb-btn layout-reset" id="layout-reset" type="button" data-i18n="layout_reset">恢复站点默认值</button>
+        <button class="tb-btn panel-action" id="layout-reset" type="button" data-i18n="layout_reset">恢复默认</button>
       </div>
     </div>
     <span class="tb-sep js-only"></span>
@@ -80,7 +81,7 @@
       <button class="tb-btn" id="btn-info" type="button" data-i18n-title="info" title="页面信息" data-i18n-aria-label="info" aria-label="页面信息" aria-pressed="false" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#icon-info"></use></svg></button>
       <div class="info-panel" role="dialog" data-i18n-aria-label="info" aria-label="页面信息">
         <div class="info-row"><span data-i18n="path">路径</span><code data-page-path></code></div>
-        <div class="info-row"><span data-i18n="type">类型</span><b data-i18n="kind_markdown">Markdown</b></div>
+        <div class="info-row"><span data-i18n="type">类型</span><span data-i18n="kind_markdown">Markdown</span></div>
         
         
         <div class="info-actions"></div>
@@ -98,6 +99,8 @@
     
   </div>
 </header>
+<template id="code-tools-template"><div class="code-tools"><span class="code-language"></span><button type="button" class="tb-btn" data-copy-code data-i18n-title="copy_code" data-i18n-aria-label="copy_code"><svg class="icon" aria-hidden="true"><use href="#icon-copy"></use></svg></button></div></template>
+<div id="action-feedback" role="status" aria-atomic="true"></div>
 <div class="shell">
   <aside class="sidebar">
     <nav class="tree-nav" id="tree-src" data-i18n-aria-label="tree" aria-label="文件树">
@@ -124,8 +127,8 @@
 
 <div class="overlay" id="tree-overlay" role="dialog" data-i18n-aria-label="tree" aria-label="文件树">
   <div class="overlay-head">
-    <span>test · <span data-i18n="tree">文件树</span></span>
-    <button class="tb-btn" id="btn-pin-tree" type="button" data-i18n-title="pin_tree_title" title="固定为侧栏"><svg class="icon" aria-hidden="true"><use href="#icon-pin"></use></svg><span data-i18n="pin_tree">固定</span></button>
+    <span>test</span>
+    <button class="tb-btn" id="btn-pin-tree" type="button" data-i18n-aria-label="pin_tree_title" aria-label="固定为侧栏" data-i18n-title="pin_tree_title" title="固定为侧栏"><svg class="icon" aria-hidden="true"><use href="#icon-pin"></use></svg></button>
   </div>
   <nav class="overlay-tree" id="overlay-tree" data-i18n-aria-label="tree" aria-label="文件树"></nav>
 </div>

@@ -139,9 +139,9 @@ func TestBuildEndToEnd(t *testing.T) {
 	readmePage := readOutput(t, outDir, "view/README.md/index.html")
 	assertContains(t, readmePage, `<link rel="alternate" type="text/markdown" href="../../README.md">`)
 	assertContains(t, readmePage, `id="btn-source" href="source/"`)
-	assertContains(t, readmePage, `<span data-i18n="size">大小</span><b>91 B</b>`)
+	assertContains(t, readmePage, `<span data-i18n="size">大小</span><span>91 B</span>`)
 	assertContains(t, readmePage, `<code data-page-path>README.md</code>`)
-	assertContains(t, readmePage, `<small>initial</small>`)
+	assertContains(t, readmePage, `id="commit-message" title="initial">initial</span>`)
 	assertNotContains(t, readmePage, `footer class="meta"`)
 	if got := strings.Count(readmePage, "<h1"); got != 1 {
 		t.Fatalf("README page h1 count = %d, want article heading only", got)
@@ -593,7 +593,8 @@ func TestUILanguageUsesEnglishForNonChinese(t *testing.T) {
 		`title="Page information"`,
 		`<span data-i18n="last_updated">Last updated</span>`,
 		`View raw file`,
-		`Raw file</span> README.md`,
+		`<span class="dl-name">README.md</span>`,
+		`<span data-i18n="download_raw">Raw file</span>`,
 		`Search (/)`,
 	} {
 		assertContains(t, page, want)

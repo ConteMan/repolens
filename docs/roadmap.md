@@ -30,7 +30,7 @@
 - 图形化管理界面：`repolens ui` 本地 Web GUI——选目录、可视化配置写回 YAML、构建与预览（[013](specs/013-config-ui.md)）
 - UI 会话级构建输出：默认缓存与自定义绝对目录二选一，保持工作树语义与输出所有权检查，不写入仓库配置（[014](specs/014-ui-session-output.md)）
 - MyGo 原生桌面端第一阶段：在 macOS 打开本地仓库并编辑、确认、保存规则（[Spec 021](specs/021-native-desktop-rules.md)）。
-- 桌面固定文件树侧栏调宽：保留站点作者默认值，访问者可用指针或键盘调整并按部署 base path 本地持久化（[015](specs/015-resizable-fixed-tree.md)）
+- 固定与浮动文件树侧栏调宽：保留站点作者默认值，访问者可用指针或键盘调整并按部署 base path 本地持久化（[015](specs/015-resizable-fixed-tree.md)）
 - 站点快照新鲜度：已打开页面通过同源元数据检测新部署并提供主动重新加载提示（[016](specs/016-site-snapshot-freshness.md)）
 - 术语标注与解释：仓库可选约定，正文标注 ＋ 页内术语表 ＋ 解释抽屉，默认关闭（[017](specs/017-glossary-terms.md)，准入边界见 [ADR-007](decisions/ADR-007-optional-repo-conventions.md)；spec 与 ADR 确认前不进入实现）
 - 术语标注 Agent Skill：随版本分发的 Agent 中立操作规范，约束术语库的建立与长期维护（[018](specs/018-glossary-skill.md)）
@@ -62,7 +62,7 @@ M 编号是 Spec 的分组与验收单元——把一批相关 Spec 聚成一个
 | M5 浏览体验 | 混合树、顶部工具栏、pjax、源码视图、站内搜索 | [010–012](specs/README.md) | 维护者对照 docu.md 交互验收 |
 | M6 图形界面 | `repolens ui`：项目选择、可视化配置、构建预览闭环 | [013](specs/README.md) | 全新用户零终端完成建站路径 |
 | M8 UI 输出 | `repolens ui` 会话级缓存/自定义输出目录、安全覆盖与原子发布 | [014](specs/README.md) | 工作树构建到用户指定本地目录且不破坏未知内容 |
-| M9 浏览体验增强 | 桌面固定文件树侧栏调宽 | [015](specs/README.md) | #58 关闭、视觉基线冻结、Spec 015 自动化与质量门禁全绿 |
+| M9 浏览体验增强 | 固定与浮动文件树侧栏调宽 | [015](specs/README.md) | #58 关闭、视觉基线冻结、Spec 015 自动化与质量门禁全绿 |
 | M10 站点新鲜度 | 新部署检测与非阻塞更新提示 | [016](specs/README.md) | #35 关闭、静态托管与 `serve` 场景验收、质量门禁全绿 |
 | M11 术语标注 | 术语标注、页内术语表与解释抽屉，随附 Agent Skill | [017–018](specs/README.md) | 未启用时产物零差异、无 JS 可读、搜索与 `llms.txt` 集成、example fixture 构建检查通过、质量门禁全绿 |
 | M12 Skill 分发 | skill 内嵌二进制，安装/列出/更新子命令与多 Agent 目录适配 | [019](specs/README.md) | 干净仓库一条命令装好、重复执行幂等、本地修改不被覆盖、离线更新生效、质量门禁全绿 |
