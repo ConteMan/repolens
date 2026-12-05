@@ -10,6 +10,27 @@
 
 macOS 支持 13 及以上版本。历史桌面版 0.1.0 使用 `desktop-v` 更新渠道，首次迁移通过 Homebrew 或 DMG 安装 1.10.0。Windows 安装程序当前没有 Authenticode 发行者签名，首次运行可能出现 SmartScreen 提示；应用内更新在安装前验证 Ed25519 签名。
 
+## 标题与发布说明
+
+GitHub Release 标题与 Git 标签完全一致，例如 `v1.11.0`。说明沿用 README 的语言顺序，先中文，后英文。两种语言覆盖相同的功能、修复和升级注意事项。根目录 CHANGELOG 在版本条目下使用 `### 中文` 和 `### English`，提取到 Release 正文时使用 `## 中文` 和 `## English`。正文从语言标题开始，版本号由 Release 标题显示。
+
+## 分发流程
+
+```mermaid
+sequenceDiagram
+    participant M as 维护者
+    participant CI as GitHub Actions
+    participant R as GitHub Release
+    participant T as Homebrew 与 Scoop 仓库
+    M->>CI: 推送已验收提交的版本标签
+    CI-->>M: 返回 CLI 归档、校验和与包管理器清单
+    M->>M: 核对同一提交的桌面签名包与 CLI 产物
+    M->>R: 创建双语草稿并上传全部产物
+    R-->>M: 返回资产摘要供核对
+    M->>R: 校验通过后公开版本
+    M->>T: 同步指向公开资产的清单
+```
+
 ## 准备候选
 
 维护者同步修改 `cmd/repolens-desktop/mygo.json`、[桌面更新说明](../cmd/repolens-desktop/CHANGELOG.md) 与根目录 [CHANGELOG](../CHANGELOG.md)。MyGo 在构建时将桌面更新说明写入应用内更新清单。CI 在 Windows 上检查原生工作区并生成候选安装包。完成两端生成结果对比及 Windows runner 的安装、启动、构建、卸载验收，再打正式标签。1.10.0 的 Windows 11 实机体验回归按维护者确认安排在发布后。
