@@ -2,7 +2,7 @@
 
 [中文](CONTRIBUTING.md) | **English**
 
-Thanks for your interest! repolens is developed docs-first and AI-agent-first: design documents in [`docs/`](docs/README.md) are the source of truth, and [AGENTS.md](AGENTS.md) is the entry point for coding agents. Human contributors are equally welcome — the same rules apply to everyone.
+The [project documentation](docs/README.md) describes the architecture and feature contracts. Coding agents can find repository conventions in [AGENTS.md](AGENTS.md).
 
 ## Development setup
 
@@ -21,9 +21,10 @@ pnpm --dir internal/ui/frontend test:e2e
 
 ## Before you code
 
-- **Check the roadmap.** Features marked "Out of v1" in [docs/roadmap.md](docs/roadmap.md) are intentionally excluded; open an issue to discuss before implementing.
+- **Check the roadmap.** For features listed as outside the current scope in [docs/roadmap.md](docs/roadmap.md), open an issue to discuss before implementing.
 - **Search existing issues first.** Add evidence to an existing issue instead of filing a duplicate, and do not maintain a second task list in repository documents.
 - **Docs move with code.** Changes to architecture, the config schema, URL conventions, or public CLI behavior must update the corresponding design doc (or add an ADR) in the same PR.
+- For routine fixes and visual refinements, describe the change and its verification in the PR. Update the relevant spec when a change affects behavior that users or callers rely on. Add an ADR to document a lasting architectural trade-off or supersede an earlier decision.
 - **New dependencies need justification.** Go direct dependencies stay in the single digits; candidates must be mainstream and actively maintained. Node/pnpm is limited to the `repolens ui` frontend build; releases remain a single binary.
 
 ## Issue and design tracking

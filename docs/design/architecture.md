@@ -1,20 +1,25 @@
 # 架构总览
 
-> 状态：已定稿（2026-07-04）。变更本文档描述的约定需先补充或修订 ADR。
-
 ## 定位
 
-repolens 是一个"仓库 → 静态输出目录"的**构建器**（不是运行时服务）：以任意 Git 仓库为内容源，不要求仓库做任何配合，生成可部署到任意静态托管（Cloudflare Pages、GitHub Pages、对象存储、nginx）的浏览站点。部署由用户自行完成，repolens 只保证输出在各平台上开箱可用。
+repolens 从 Git 仓库生成可部署到静态托管的浏览站点。CLI、本地 Web 管理界面和原生桌面工作区共用 Go 构建管线。站点生成后，读者通过浏览器访问，Agent 和命令行工具可以直接读取原始文件及索引。
 
-三个核心价值，单独看均有已有方案，组合是空白：
+部署与认证由托管平台负责。商业化和多租户托管服务在项目范围之外。
 
-1. **零配置、仓库原样渲染**——区别于 MkDocs / Docusaurus 等"仓库为工具而组织"的文档站生成器；
-2. **HTML 文件可直接预览**——GitHub 只展示 HTML 源码，现有方案（htmlpreview / raw.githack）临时且不体面；
-3. **Agent 友好**——每个文件有稳定纯文本 URL，站点自带机器可读索引。
+```mermaid
+flowchart TD
+    CLI[CLI] --> Build[共享构建管线]
+    Web[本地 Web 管理界面] --> Build
+    Desktop[原生桌面工作区] --> Build
+    Repo[Git 仓库] --> Build
+    Build --> Raw[镜像层 · 原始文件]
+    Build --> View[浏览层 · 预渲染页面]
+    Build --> Index[Agent 视图 · 文本与索引]
+```
 
-非目标：商业化、参与部署流程、多租户托管服务。
+## 双层输出
 
-## 双层输出（ADR-001）
+镜像层保留仓库路径，浏览层为同一份内容生成阅读页面。两层的路径约定见[双层输出决策](../decisions/ADR-001-two-layer-output.md)。
 
 ```
 dist/
@@ -39,13 +44,11 @@ dist/
 | 目录页 | `/view/<目录>/` | `view/<目录>/index.html` |
 | 站点根 | `/` 跳转 `/view/`，渲染 `site.home`（默认根 README） | meta-refresh 页 |
 
-浏览页落地为 `index.html` 而非裸文件：若 `view/docs/foo.md` 作为文件输出，静态托管同样按 `.md` 扩展名给错 Content-Type——镜像层遇到的问题在浏览层同样存在，尾斜杠目录形式是唯一可移植解（2026-07-04 细化，见 ADR-001）。
+文件浏览页以目录下的 `index.html` 落盘。即使原文件扩展名是 `.md`，静态服务器也能按 HTML 返回浏览页。站内链接使用相对路径，因此同一份产物可以部署在域名根目录或子路径下。
 
-全站**只使用相对链接**，不烧录 base URL——部署在任意子路径、任意反代之后都成立。
+## 浏览层交互
 
-## 浏览层交互（ADR-002）
-
-**预渲染 MPA ＋ 薄增强层**。交互形态参照 docu.md（文件树侧栏 + 内容区即时切换 + HTML 带样式直出），但渲染发生在构建期而非浏览器：
+构建器为每个文件生成独立页面。浏览器端脚本负责文件树、局部导航和更新提示。选型依据见[预渲染与渐进增强](../decisions/ADR-002-prerendered-mpa.md)。
 
 - 每个文件预渲染为独立页面，无 JS 也可读，每页是真实 URL；
 - 共享一份手写原生 JS（无框架、无打包器）：sessionStorage 保持文件树展开状态、可选 pjax 式内容区局部替换；
@@ -55,13 +58,13 @@ dist/
 - 每次成功构建生成一个不透明快照 ID，浏览页与稳定同源资源 `_assets/snapshot.json` 同时携带该 ID。薄增强层仅在页面可见且在线时按保守周期探测，并在页面重新可见或恢复联网时立即探测；请求使用相对 URL 并显式绕过缓存。检测到新快照后显示可访问、非阻塞的更新提示，由访问者主动重新加载，不自动刷新、不抢焦点；网络失败静默降级；
 - Mermaid 例外：构建期渲染需拖 headless browser，不值得。vendor 一份本地 mermaid.js，仅含图表页面懒加载（不违背零外部请求约束，含图表页面的无 JS 可读性打折，接受）。
 
-## 渲染管线（ADR-003）
+## 渲染管线
 
 内容集合来自 `git ls-tree`（而非工作目录）：`.gitignore` 天然生效，构建结果只由 `repo + ref` 决定，可复现。本地未提交内容预览走 `serve --worktree` 显式开关。
 
 规则模型：**(glob 匹配 → 处理管线 → 参数)**，按序级联、后者覆盖前者（editorconfig 语义），全局默认等价第 0 条规则。详见 [config.md](config.md)。
 
-- Markdown：goldmark ＋ 扩展（GFM、脚注、TOC、标题锚点、front-matter、Mermaid）。指向仓库内 `.md` 的相对链接在 **AST 层**（ASTTransformer）改写为 `/view/` 路径，不做渲染后文本替换；可选的术语标注（`[文本](term:key)` ＋ 仓库内术语库）同样在 AST 层处理，默认关闭，见 ADR-007 与 spec 017；
+- Markdown：goldmark ＋ 扩展（GFM、脚注、TOC、标题锚点、front-matter、Mermaid）。指向仓库内 `.md` 的相对链接在 **AST 层**（ASTTransformer）改写为 `/view/` 路径，不做渲染后文本替换；可选的术语标注（`[文本](term:key)` ＋ 仓库内术语库）同样在 AST 层处理，默认关闭，见[仓库可选约定](../decisions/ADR-007-optional-repo-conventions.md)和[术语标注规格](../specs/017-glossary-terms.md)；
 - 代码：chroma 构建期高亮，Markdown 代码块与独立代码文件页共用；
 - 用户 HTML：不解析不修改，镜像原样 + iframe 浏览页；
 - 超过 `max_file_size` 的文件与二进制文件：只进镜像层，浏览页给下载链接；
@@ -76,15 +79,11 @@ dist/
 
 ## 访问控制
 
-生成器本身认证无关，但输出为"被保护"而设计：
+私有站点由部署平台控制访问，例如使用反向代理认证或在内网托管。生成的页面使用相对链接，并从站点本地加载脚本、字体和样式。默认输出 `noindex` 和 `robots.txt`，提示搜索引擎跳过索引。客户端加密属于[路线图](../roadmap.md)列出的范围外能力。
 
-1. **平台层（推荐主方案）**：Cloudflare Access、Vercel 密码、nginx basic auth、内网。落成两条硬约束：全相对链接；**零外部请求**（字体、脚本、样式全部 embed 并随站点输出，私有站点不向任何 CDN 泄露访问痕迹）。Agent 访问私有站走平台 service token；
-2. **项目自带（可选）**：客户端加密（PageCrypt 思路：构建期密码派生密钥加密页面，浏览器 WebCrypto 解密）。与 Agent 视图**互斥**——加密路径与 agent 输出的交集在构建时检测并告警；
-3. **软保护（默认开）**：`noindex` meta ＋ robots.txt。
+## 技术栈
 
-## 技术栈（ADR-003 / ADR-004）
-
-Go 单二进制，全部资源 go:embed。直接依赖控制在个位数，每个都有大型项目背书：
+CLI 通过 `go:embed` 内嵌生成站点和本地管理界面的资源。依赖选择依据见[技术栈决策](../decisions/ADR-003-tech-stack.md)。
 
 | 组件 | 选型 |
 |---|---|
@@ -93,21 +92,23 @@ Go 单二进制，全部资源 go:embed。直接依赖控制在个位数，每�
 | CLI | spf13/cobra |
 | YAML | goccy/go-yaml（gopkg.in/yaml.v3 已归档） |
 | 文件监听 | fsnotify/fsnotify |
-| Git | shell out 系统 git（认证复用用户已有配置，见 ADR-004） |
+| Git | 调用[系统 Git](../decisions/ADR-004-system-git.md)，复用用户的认证配置 |
 | 生成站点增强层 | 手写原生 JS/CSS，零运行时依赖 |
-| 本地管理界面 | React + TypeScript + Base UI + Vite；静态产物 go:embed（ADR-006） |
+| 本地管理界面 | React + TypeScript + Base UI + Vite；静态产物 go:embed，见[本地管理界面选型](../decisions/ADR-006-react-base-ui-admin.md) |
 
 ## 包结构
 
 | 包 | 职责 |
 |---|---|
-| `cmd/repolens` | main 入口 |
-| `internal/cli` | cobra 命令：build / serve / init / version |
+| `cmd/repolens`、`cmd/repolens-desktop` | CLI 与原生桌面程序入口 |
+| `internal/cli` | 命令注册、参数解析与执行 |
 | `internal/config` | 配置加载、双信任域合并、规则级联求值 |
 | `internal/source` | git 操作：clone / fetch / ls-tree / log 映射 |
 | `internal/render` | goldmark 管线、chroma、链接改写 |
 | `internal/site` | 站点组装：镜像层、浏览层、llms.txt、index.json、robots.txt |
 | `internal/theme` | 内置模板（layout / page / dirlist / tree）与静态资源，go:embed |
 | `internal/server` | 本地预览：net/http ＋ fsnotify 重建 |
+| `internal/ui` | 本地 Web 管理界面与 API |
+| `internal/desktop` | 原生桌面工作区 |
 
 主题定制三级：CSS 变量 → 追加 CSS → 模板覆盖（逃生舱）。内置模板保持少而稳定，模板名即公开 API。

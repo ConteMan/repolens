@@ -1,6 +1,6 @@
 # 023 Windows 桌面端与统一版本
 
-状态：实施中。关联 [ADR-009](../decisions/ADR-009-unified-release.md)。
+状态：已随 v1.10.0 发布，Windows 11 实机交互仍待补验。关联 [ADR-009](../decisions/ADR-009-unified-release.md)。
 
 Windows x64 与 macOS 复用原生工作区、六个设置标签、配置差异确认、本地构建与预览。系统窗口按钮、目录选择器、配置和输出路径依平台处理。Windows 安装包与 macOS 和 CLI 产物共用一个版本号和 Release。桌面更新采用平台对应的签名清单。
 
