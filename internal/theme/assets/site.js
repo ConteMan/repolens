@@ -215,7 +215,8 @@
   }
 
   function sidebarMaximumWidth() {
-    return Math.max(sidebarMinWidth, Math.floor(Math.min(sidebarMaxWidth, window.innerWidth * 0.45)));
+    var viewportLimit = isFloatingViewport() ? 0.88 : 0.45;
+    return Math.max(sidebarMinWidth, Math.floor(Math.min(sidebarMaxWidth, window.innerWidth * viewportLimit)));
   }
 
   function clampSidebarWidth(value) {
@@ -306,7 +307,8 @@
     if (!resizer) {
       return;
     }
-    var hidden = isFloatingViewport() || preference !== "expanded";
+    var hidden = !body.hasAttribute("data-overlay") && (isFloatingViewport() || preference !== "expanded");
+    if (hidden) cancelSidebarDrag();
     resizer.tabIndex = hidden ? -1 : 0;
     resizer.setAttribute("aria-hidden", String(hidden));
     if (hidden && (document.activeElement === resizer || sidebarResizerFocused) && treeButton && treeButton.focus) {
@@ -543,7 +545,16 @@
   function setOverlay(open) {
     var treeButton = $("btn-tree");
     var overlayTree = $("overlay-tree");
+    var resizer = $("sidebar-resizer");
     var wasOpen = body.hasAttribute("data-overlay");
+    if (resizer && open !== wasOpen) {
+      cancelSidebarDrag();
+      if (open) {
+        $("tree-overlay").appendChild(resizer);
+      } else {
+        $("content").before(resizer);
+      }
+    }
     if (open) {
       body.setAttribute("data-overlay", "open");
       var first = overlayTree && overlayTree.querySelector("a, button, summary");
@@ -556,6 +567,7 @@
         treeButton.focus();
       }
     }
+    updateSidebarResizerAvailability(savedTreePreference());
   }
 
   function applyTreeMode(preference) {
@@ -797,6 +809,21 @@
     });
   }
 
+  function sizeInfoPanel() {
+    if (body.getAttribute("data-info") !== "open") return;
+    var panel = document.querySelector(".info-panel");
+    var anchor = $("btn-info").getBoundingClientRect();
+    panel.style.setProperty("--info-available", (anchor.right - 8) + "px");
+    panel.style.setProperty("--info-height", (window.innerHeight - anchor.bottom - 14) + "px");
+    var toggle = $("toggle-commit");
+    if (!toggle || toggle.getAttribute("aria-expanded") === "true") return;
+    var message = $("commit-message");
+    toggle.hidden = true;
+    toggle.hidden = message.scrollWidth <= message.clientWidth && !message.textContent.includes("\n");
+  }
+
+  window.addEventListener("resize", sizeInfoPanel);
+
   function closeInfo() {
     var button = $("btn-info");
     body.removeAttribute("data-info");
@@ -816,19 +843,58 @@
     }
   }
 
+  var feedbackTimer;
+  function showFeedback(key) {
+    var notice = $("action-feedback");
+    if (!notice) return;
+    window.clearTimeout(feedbackTimer);
+    notice.setAttribute("data-i18n", key);
+    notice.textContent = uiText(key);
+    feedbackTimer = window.setTimeout(function () {
+      notice.removeAttribute("data-i18n");
+      notice.textContent = "";
+    }, key.endsWith("failed") ? 7000 : 3000);
+  }
+
+  function setupCodeTools() {
+    var template = $("code-tools-template");
+    if (!template) return;
+    document.querySelectorAll("#content .markdown-fence").forEach(function (block) {
+      var tools = template.content.firstElementChild.cloneNode(true);
+      var button = tools.querySelector("button");
+      button.title = uiText("copy_code");
+      button.setAttribute("aria-label", button.title);
+      tools.querySelector(".code-language").textContent = block.dataset.codeLanguage;
+      block.prepend(tools);
+    });
+  }
+
+  function copyCode(button) {
+    var block = button.closest(".markdown-fence");
+    // Chroma can put line numbers in a separate table cell or inline with code.
+    var codes = block.querySelectorAll("pre > code");
+    if (!codes.length) return;
+    var code = codes[codes.length - 1].cloneNode(true);
+    code.querySelectorAll(".ln, .lnt").forEach(function (number) { number.remove(); });
+    copyText(code.textContent, "code_copied", "code_copy_failed");
+  }
+
   function copyPath() {
     var node = document.querySelector("[data-page-path]");
-    var text = node ? node.textContent : "";
-    if (!text) {
-      return;
-    }
+    if (node && node.textContent) copyText(node.textContent, "path_copied", "copy_failed");
+  }
+
+  async function copyText(text, successKey, failureKey) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).catch(function () {
-        fallbackCopy(text);
-      });
-    } else {
-      fallbackCopy(text);
+      try {
+        await navigator.clipboard.writeText(text);
+        showFeedback(successKey);
+        return;
+      } catch (_) {
+        // Try the selection-based clipboard API when permission is denied.
+      }
     }
+    showFeedback(fallbackCopy(text) ? successKey : failureKey);
   }
 
   function fallbackCopy(text) {
@@ -838,13 +904,15 @@
     input.style.position = "fixed";
     input.style.opacity = "0";
     document.body.appendChild(input);
+    var previousFocus = document.activeElement;
     input.select();
     try {
-      document.execCommand("copy");
+      return document.execCommand("copy");
     } catch (_) {
-      return;
+      return false;
     } finally {
       document.body.removeChild(input);
+      if (previousFocus && previousFocus.focus) previousFocus.focus({ preventScroll: true });
     }
   }
 
@@ -858,7 +926,9 @@
     if (!box) { return; }
     box.textContent = "";
     var empty = document.createElement("div");
-    empty.className = "search-empty"; empty.textContent = text; box.appendChild(empty);
+    empty.className = "search-empty";
+    empty.append(icon("icon-search"), document.createTextNode(text));
+    box.appendChild(empty);
   }
   function icon(name) {
     var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -966,7 +1036,7 @@
     input.placeholder = searchText("placeholder");
     input.focus();
     loadSearchIndex().then(function () { renderSearchResults(input.value); }).catch(function () {
-      input.value = ""; input.placeholder = searchText("unavailable"); input.disabled = true;
+      input.value = ""; input.disabled = true;
       emptySearch(searchText("unavailable"));
     });
   }
@@ -1194,6 +1264,7 @@
       replaceOptional("#glossary-ui", doc);
       loadMermaidIfNeeded(doc);
       setupTreeDOM();
+      setupCodeTools();
       applyLanguage();
       applyToolbarState();
       initMermaid();
@@ -1304,6 +1375,7 @@
       localRemove(sitePreferenceKey("layout"));
       applyLayout();
       setLayoutMenu(false, true);
+      showFeedback("layout_restored");
     } else if (button && button.id === "btn-language") {
       setLanguageMenu($("language-menu").hidden, true);
     } else if (button && button.id === "btn-info") {
@@ -1312,6 +1384,7 @@
       } else {
         body.setAttribute("data-info", "open");
         button.setAttribute("aria-pressed", "true");
+        sizeInfoPanel();
         var infoPanel = document.querySelector(".info-panel");
         var infoFirst = infoPanel && infoPanel.querySelector("a, button");
         if (infoFirst && infoFirst.focus) {
@@ -1355,14 +1428,27 @@
     } else if (target.closest && target.closest(".search-item")) {
       goSearchResult(searchResults[Number(target.closest(".search-item").getAttribute("data-search-index"))]);
       return;
-    } else if (link && link.id === "info-copy") {
-      event.preventDefault();
+    } else if (button && button.hasAttribute("data-copy-code")) {
+      copyCode(button);
+    } else if (button && button.id === "copy-commit") {
+      copyText(button.dataset.hash, "hash_copied", "hash_copy_failed");
+    } else if (button && button.id === "toggle-commit") {
+      var expanded = button.getAttribute("aria-expanded") !== "true";
+      button.setAttribute("aria-expanded", String(expanded));
+      var key = expanded ? "collapse_commit" : "expand_commit";
+      button.dataset.i18nTitle = button.dataset.i18nAriaLabel = key;
+      button.title = uiText(key);
+      button.setAttribute("aria-label", button.title);
+    } else if (button && button.id === "info-copy") {
       copyPath();
     } else if (!target.closest("#info-wrap")) {
       closeInfo();
     }
 
-    if (!target.closest("#dl-wrap")) {
+    if (link && link.closest("#dl-wrap") && link.hasAttribute("download")) {
+      closeDownload();
+      $("btn-dl").focus();
+    } else if (!target.closest("#dl-wrap")) {
       closeDownload();
     }
     if (target === $("scrim")) {
@@ -1401,6 +1487,12 @@
 
   document.addEventListener("keydown", function (event) {
     if (event.defaultPrevented) {
+      return;
+    }
+    if (event.key === "Escape" && $("btn-dl") && $("btn-dl").getAttribute("aria-expanded") === "true") {
+      closeDownload();
+      $("btn-dl").focus();
+      event.preventDefault();
       return;
     }
     if (event.key === "Escape" && (setLanguageMenu(false, true) || setLayoutMenu(false, true))) {
@@ -1496,6 +1588,7 @@
   }
 
   setupTreeDOM();
+  setupCodeTools();
   applyLanguage();
   applyToolbarState();
   initSnapshotFreshness();

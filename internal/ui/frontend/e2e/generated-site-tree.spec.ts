@@ -19,7 +19,7 @@ test.beforeAll(async () => {
   rightOutput = join(fixtureRoot, "dist-right");
   mkdirSync(join(repository, "docs", "deeply", "nested"), { recursive: true });
   writeFileSync(join(repository, "README.md"), "# Home\n");
-  writeFileSync(join(repository, currentPath), "# Current file\n\nCurrent content.\n");
+  writeFileSync(join(repository, currentPath), "# Current file\n\nCurrent `content`.\n\n```js {linenos=inline}\n  const message = '<hello>';\n\n  console.log(message);\n```\n");
   writeFileSync(join(repository, "docs", "other.md"), "# Other file\n");
   for (let index = 0; index < 64; index += 1) {
     const section = join(repository, "docs", "generated", `section-${String(index).padStart(2, "0")}`);
@@ -31,7 +31,7 @@ test.beforeAll(async () => {
   execFileSync("git", ["-C", repository, "config", "user.email", "tree-test@example.invalid"]);
   execFileSync("git", ["-C", repository, "config", "user.name", "repolens tree test"]);
   execFileSync("git", ["-C", repository, "add", "."]);
-  execFileSync("git", ["-C", repository, "commit", "--quiet", "-m", "test: add tree fixture"]);
+  execFileSync("git", ["-C", repository, "commit", "--quiet", "-m", "test: add tree fixture", "-m", "A second paragraph with details about the tree fixture."]);
   execFileSync("go", ["run", "../../../cmd/repolens", "build", repository, "-o", leftOutput]);
   writeFileSync(join(repository, ".repolens.yml"), [
     "site:", "  language: en", "view:", "  tree_position: right",
@@ -98,12 +98,121 @@ test("migrates the old width to a single deployment and restores that site's def
   await expect(layout).toBeFocused();
 
   await layout.click();
-  await menu.getByRole("button", { name: "Restore site defaults" }).click();
+  await menu.getByRole("button", { name: "Reset to defaults" }).click();
+  await expect(page.locator("#action-feedback")).toHaveText("Default layout restored");
   await expect(layout).toBeFocused();
   await expect(body).toHaveAttribute("data-width", "narrow");
   await expect(body).toHaveAttribute("data-align", "center");
   await page.reload();
   await expect(body).toHaveAttribute("data-width", "narrow");
+});
+
+test("highlights the open download control and downloads the original file", async ({ page }) => {
+  await page.goto(`${siteURL}/view/${currentPath}/`);
+  const trigger = page.locator("#btn-dl");
+  const item = page.locator("#download-options a");
+  const closedColor = await trigger.evaluate(el => getComputedStyle(el).backgroundColor);
+  await trigger.click();
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  await expect(trigger).not.toHaveCSS("background-color", closedColor);
+  await expect(item.locator(".dl-name")).toHaveText(currentPath.split("/").pop()!);
+  const title = await item.locator(".dl-name").boundingBox();
+  const metadata = await item.locator("small").boundingBox();
+  expect(metadata!.y).toBeGreaterThanOrEqual(title!.y + title!.height);
+  await page.keyboard.press("Tab");
+  await expect(item).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  const download = page.waitForEvent("download");
+  await item.click();
+  expect((await download).suggestedFilename()).toBe(currentPath.split("/").pop());
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+});
+
+test("reveals the marked language and copies only the fenced code", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: siteURL });
+  await page.goto(`${siteURL}/view/${currentPath}/`);
+  const block = page.locator(".markdown-fence");
+  const tools = block.locator(".code-tools");
+  const copy = block.getByRole("button", { name: "Copy code" });
+  const codeArea = block.locator("pre");
+  const before = await codeArea.boundingBox();
+  expect(before!.y).toBe((await block.boundingBox())!.y);
+  await expect(tools).toHaveCSS("opacity", "0");
+  await block.hover();
+  await expect(tools).toHaveCSS("opacity", "1");
+  await expect(tools.locator(".code-language")).toHaveText("js");
+  expect(await codeArea.boundingBox()).toEqual(before);
+  expect((await tools.boundingBox())!.x).toBeGreaterThanOrEqual(before!.x + before!.width - 1);
+  await page.mouse.move(0, 0);
+  await copy.focus();
+  await expect(tools).toHaveCSS("opacity", "1");
+  await copy.press("Enter");
+  await expect(page.locator("#action-feedback")).toHaveText("Code copied");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("  const message = '<hello>';\n\n  console.log(message);\n");
+});
+
+test("keeps touch code tools visible and inline code distinct in both themes", async ({ browser }) => {
+  const page = await browser.newPage({ hasTouch: true, viewport: { width: 390, height: 844 } });
+  try {
+    await page.goto(`${siteURL}/view/${currentPath}/`);
+    const tools = page.locator(".code-tools");
+    const inline = page.locator(".page-markdown p code");
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      await expect(tools).toHaveCSS("opacity", "1");
+      await expect(inline).toHaveCSS("border-top-style", "solid");
+      const background = await page.locator(".markdown-fence").evaluate(el => getComputedStyle(el).backgroundColor);
+      await expect(inline).not.toHaveCSS("background-color", background);
+    }
+  } finally {
+    await page.close();
+  }
+});
+
+test("aligns file information and exposes the full Git message and hash", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: siteURL });
+  await page.goto(`${siteURL}/view/README.md/`);
+  const trigger = page.locator("#btn-info");
+  await trigger.click();
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect.poll(() => trigger.evaluate(el => {
+      const panel = document.querySelector(".info-panel")!.getBoundingClientRect();
+      return panel.left >= 0 && Math.abs(panel.right - el.getBoundingClientRect().right) < 1;
+    })).toBe(true);
+  }
+  const message = page.locator("#commit-message");
+  await expect(message).toHaveAttribute("title", /second paragraph/);
+  await page.getByRole("button", { name: "Expand commit message" }).click();
+  await expect(message).toHaveCSS("white-space", "pre-wrap");
+  await page.getByRole("button", { name: "Collapse commit message" }).click();
+  await expect(message).toHaveCSS("white-space", "nowrap");
+  const copy = page.getByRole("button", { name: "Copy full hash" });
+  await copy.click();
+  const fullHash = await page.evaluate(() => navigator.clipboard.readText());
+  expect(fullHash).toMatch(/^[0-9a-f]{40,64}$/);
+  await expect(page.locator(".commit-id code")).toHaveText(fullHash.slice(0, 7));
+  await expect(page.locator("#action-feedback")).toHaveText("Commit hash copied");
+});
+
+test("reports clipboard success and failure without moving focus", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: siteURL });
+  await page.goto(`${siteURL}/view/README.md/`);
+  await page.locator("#btn-info").click();
+  const copy = page.getByRole("button", { name: "Copy path" });
+  const feedback = page.locator("#action-feedback");
+  await copy.click();
+  await expect(feedback).toHaveText("Path copied");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("README.md");
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = async () => { throw new Error("Permission denied"); };
+    document.execCommand = () => false;
+  });
+  await copy.click();
+  await expect(feedback).toHaveText("Copy failed. Copy the path manually.");
+  await expect(copy).toBeFocused();
 });
 
 test("remembers alignment through full width, PJAX, and reload within one deployment", async ({ page }) => {
@@ -205,7 +314,7 @@ test("keeps directory disclosure and navigation as separate keyboard controls", 
 
 test("detects a replaced snapshot from a subpath without stealing focus", async ({ page }) => {
   await page.goto(`${siteURL}/docs/view/${currentPath}/`);
-  const notice = page.getByRole("status");
+  const notice = page.locator("#snapshot-notice");
   await expect(notice).toBeHidden();
 
   const currentSnapshot = await page.locator("body").getAttribute("data-snapshot-id");
@@ -265,7 +374,7 @@ test("warns immediately when pjax crosses deployment snapshots", async ({ page }
 
   await page.locator("#tree-src").getByRole("link", { name: "docs/other.md", exact: true }).click();
   await expect(page).toHaveURL(`${siteURL}/view/docs/other.md/`);
-  await expect(page.getByRole("status")).toBeVisible();
+  await expect(page.locator("#snapshot-notice")).toBeVisible();
   await expect(page.getByRole("button", { name: "Reload" })).toBeVisible();
 });
 
@@ -526,9 +635,21 @@ test("resizes the left fixed tree with pointer and keyboard controls", async ({ 
   await expect(resizer).toHaveAttribute("aria-valuenow", "300");
   await expect.poll(width).toBe(300);
 
+  const lineWidth = () => resizer.evaluate(el => getComputedStyle(el, "::after").width);
+  await resizer.hover();
+  expect(await lineWidth()).toBe("1px");
+  await page.mouse.move(800, 200);
+  await resizer.hover();
+  expect(await lineWidth()).toBe("1px");
+  await expect.poll(lineWidth).toBe("2px");
+  await page.mouse.move(800, 200);
+  expect(await lineWidth()).toBe("1px");
+
   await resizer.focus();
   await page.keyboard.press("ArrowRight");
   await expect.poll(width).toBe(308);
+  await expect(resizer).toHaveCSS("outline-style", "none");
+  expect(await lineWidth()).toBe("2px");
   await page.keyboard.press("Shift+ArrowRight");
   await expect.poll(width).toBe(340);
   await page.keyboard.press("Home");
@@ -559,9 +680,24 @@ test("resizes the left fixed tree with pointer and keyboard controls", async ({ 
   await page.locator("#btn-tree").click();
   await expect(resizer).toBeHidden();
   await page.locator("#btn-tree").click();
-  await page.locator("#btn-pin-tree").click();
+  const overlay = page.locator("#tree-overlay");
+  await expect(overlay).toHaveCSS("width", "376px");
+  const pin = overlay.getByRole("button", { name: "Pin as sidebar" });
+  await expect(pin).toHaveText("");
+  const handle = overlay.getByRole("separator");
+  await expect(handle).toBeVisible();
+  // Hover waits for the opening slide to finish before measuring the handle.
+  await handle.hover();
+  const edge = await handle.boundingBox();
+  if (!edge) throw new Error("floating resizer box is unavailable");
+  await page.mouse.move(edge.x + edge.width / 2, edge.y + 80);
+  await page.mouse.down();
+  await page.mouse.move(edge.x + edge.width / 2 + 48, edge.y + 80);
+  await page.mouse.up();
+  await expect(overlay).toHaveCSS("width", "424px");
+  await pin.click();
   await expect(resizer).toBeVisible();
-  await expect.poll(width).toBe(376);
+  await expect.poll(width).toBe(424);
   await resizer.dblclick();
   await expect.poll(width).toBe(300);
 });
@@ -704,7 +840,10 @@ test("mirrors keyboard direction and preserves width across responsive modes", a
   await expect(page.locator("body")).toHaveAttribute("data-tree-mode", "floating");
   await page.locator("#btn-tree").click();
   await expect(page.locator("#tree-overlay")).toBeVisible();
-  await expect(page.locator("#sidebar-resizer")).toBeHidden();
+  await expect(resizer).toBeVisible();
+  await expect(page.locator("#tree-overlay")).toHaveCSS("width", "364px");
+  await resizer.press("ArrowLeft");
+  await expect(page.locator("#tree-overlay")).toHaveCSS("width", "372px");
   const zoomOverflow = await page.evaluate(() => ({
     innerWidth: window.innerWidth,
     scrollWidth: document.documentElement.scrollWidth,
@@ -724,14 +863,14 @@ test("mirrors keyboard direction and preserves width across responsive modes", a
   expect(zoomOverflow.scrollWidth, JSON.stringify(zoomOverflow.offenders)).toBeLessThanOrEqual(zoomOverflow.innerWidth);
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect.poll(async () => Math.round((await page.locator("#tree-overlay").boundingBox())?.width ?? 0)).toBe(320);
+  await expect.poll(async () => Math.round((await page.locator("#tree-overlay").boundingBox())?.width ?? 0)).toBe(343);
   await expect.poll(async () => Math.round((await page.locator("#content").boundingBox())?.width ?? 0)).toBeGreaterThanOrEqual(380);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.locator("#scrim").click({ position: { x: 10, y: 400 } });
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(resizer).toBeVisible();
-  await expect.poll(width).toBe(364);
+  await expect.poll(width).toBe(372);
 });
 
 test("falls back when localStorage is unavailable", async ({ browser }) => {

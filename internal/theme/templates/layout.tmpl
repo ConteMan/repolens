@@ -34,8 +34,9 @@
   <symbol id="icon-info" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.7"/><path d="M8 7.2V11"/><circle cx="8" cy="5" r=".35"/></symbol>
   <symbol id="icon-commit" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M1.5 8h4.3M10.2 8h4.3"/></symbol>
   <symbol id="icon-pin" viewBox="0 0 16 16"><path d="M6 2.5h4l.5 5 2 2h-9l2-2z"/><path d="M8 9.5V14"/></symbol>
-  <symbol id="icon-expand-all" viewBox="0 0 16 16"><path d="M3 2.5h10M4.5 6L8 9.5 11.5 6M3 13.5h10"/></symbol>
-  <symbol id="icon-collapse-all" viewBox="0 0 16 16"><path d="M3 2.5h10M4.5 10L8 6.5 11.5 10M3 13.5h10"/></symbol>
+  <symbol id="icon-expand-all" viewBox="0 0 16 16"><path d="M2 10V2h8"/><rect x="5" y="5" width="9" height="9" rx="1"/><path d="M7 9.5h5M9.5 7v5"/></symbol>
+  <symbol id="icon-collapse-all" viewBox="0 0 16 16"><path d="M2 10V2h8"/><rect x="5" y="5" width="9" height="9" rx="1"/><path d="M7 9.5h5"/></symbol>
+  <symbol id="icon-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-1h-8v8h1"/></symbol>
   <symbol id="icon-locate" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3.5"/><path d="M8 1.5V4M8 12v2.5M1.5 8H4M12 8h2.5"/></symbol>
 {{if .Terms}}  <symbol id="icon-glossary" viewBox="0 0 16 16"><path d="M4 2.2h8.2v11.6L8.1 11.4 4 13.8z"/></symbol>
   <symbol id="icon-close" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4L4 12"/></symbol>
@@ -49,7 +50,7 @@
   <nav class="tb-crumbs" data-i18n-aria-label="breadcrumbs" aria-label="{{index .UI "breadcrumbs"}}">
     {{range .Breadcrumbs}}
     {{$label := .Label}}{{if .Root}}{{$label = index $.UI "root_crumb"}}{{end}}
-    {{if .Current}}<span class="tb-file" title="{{.Path}}" {{if .Root}}data-i18n="root_crumb" data-i18n-aria-label="root_crumb" aria-label="{{$label}}"{{else}}aria-label="{{.Path}}"{{end}} aria-current="page">{{$label}}</span>{{else}}<a href="{{.Href}}" title="{{.Path}}" {{if .Root}}data-i18n="root_crumb" data-i18n-aria-label="root_crumb" aria-label="{{$label}}"{{else}}aria-label="{{.Path}}"{{end}}>{{$label}}</a>{{end}}{{end}}
+    {{if .Current}}<span class="tb-file" title="{{.Path}}" {{if .Root}}data-i18n="root_crumb" data-i18n-aria-label="root_crumb" aria-label="{{$label}}"{{else}}aria-label="{{.Path}}"{{end}} aria-current="page">{{$label}}</span>{{else}}<a href="{{.Href}}" title="{{.Path}}" {{if .Root}}data-i18n="root_crumb" data-i18n-aria-label="root_crumb" aria-label="{{$label}}"{{else}}aria-label="{{.Path}}"{{end}}>{{$label}}</a><span class="crumb-separator" aria-hidden="true">/</span>{{end}}{{end}}
   </nav>
   <div class="tb-group">
     {{if and .TOC (eq .TOCPanel "floating")}}<button class="tb-btn js-only" id="btn-toc" type="button" data-i18n-title="toc_title" title="{{index .UI "toc_title"}}" data-i18n-aria-label="toc_title" aria-label="{{index .UI "toc_title"}}" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#icon-toc"></use></svg></button>{{end}}
@@ -76,7 +77,7 @@
             <label><input type="radio" name="layout-align" value="right"{{if eq (or .ContentAlign "left") "right"}} checked{{end}}><span class="layout-option"><span class="layout-icon" aria-hidden="true"></span><span data-i18n="align_right">{{index .UI "align_right"}}</span></span></label>
           </div>
         </fieldset>
-        <button class="tb-btn layout-reset" id="layout-reset" type="button" data-i18n="layout_reset">{{index .UI "layout_reset"}}</button>
+        <button class="tb-btn panel-action" id="layout-reset" type="button" data-i18n="layout_reset">{{index .UI "layout_reset"}}</button>
       </div>
     </div>
     <span class="tb-sep js-only"></span>
@@ -84,18 +85,21 @@
       <button class="tb-btn" id="btn-info" type="button" data-i18n-title="info" title="{{index .UI "info"}}" data-i18n-aria-label="info" aria-label="{{index .UI "info"}}" aria-pressed="false" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#icon-info"></use></svg></button>
       <div class="info-panel" role="dialog" data-i18n-aria-label="info" aria-label="{{index .UI "info"}}">
         <div class="info-row"><span data-i18n="path">{{index .UI "path"}}</span><code data-page-path>{{.RepoPath}}</code></div>
-        <div class="info-row"><span data-i18n="type">{{index .UI "type"}}</span><b{{if .KindLabelKey}} data-i18n="{{.KindLabelKey}}"{{end}}>{{.KindLabel}}</b></div>
-        {{if .FileSize}}<div class="info-row"><span data-i18n="size">{{index .UI "size"}}</span><b>{{formatSize .FileSize false}}</b></div>{{end}}
-        {{if .LastCommit}}<div class="info-row"><span data-i18n="last_updated">{{index .UI "last_updated"}}</span><b>{{formatInfoDate .LastCommit}}</b></div>
-        <div class="info-row"><span data-i18n="commit">{{index .UI "commit"}}</span><span class="info-commit"><svg class="icon" aria-hidden="true"><use href="#icon-commit"></use></svg><code>{{shortHash7 .LastCommit.Hash}}</code>{{if .LastCommit.Subject}}<small>{{.LastCommit.Subject}}</small>{{end}}</span></div>{{end}}
-        <div class="info-actions">{{if .MirrorHref}}<a href="{{.MirrorHref}}" data-i18n="view_raw">{{index .UI "view_raw"}}</a>{{end}}{{if .RepoPath}}<a href="#" id="info-copy" data-i18n="copy_path">{{index .UI "copy_path"}}</a>{{end}}</div>
+        <div class="info-row"><span data-i18n="type">{{index .UI "type"}}</span><span{{if .KindLabelKey}} data-i18n="{{.KindLabelKey}}"{{end}}>{{.KindLabel}}</span></div>
+        {{if .FileSize}}<div class="info-row"><span data-i18n="size">{{index .UI "size"}}</span><span>{{formatSize .FileSize false}}</span></div>{{end}}
+        {{if .LastCommit}}<div class="info-row"><span data-i18n="last_updated">{{index .UI "last_updated"}}</span><span>{{formatInfoDate .LastCommit}}</span></div>
+        <div class="info-row"><span data-i18n="commit">{{index .UI "commit"}}</span><div class="info-commit">
+          <div class="commit-id"><svg class="icon" aria-hidden="true"><use href="#icon-commit"></use></svg><code>{{shortHash7 .LastCommit.Hash}}</code><button class="tb-btn" type="button" id="copy-commit" data-hash="{{.LastCommit.Hash}}" data-i18n-title="copy_hash" data-i18n-aria-label="copy_hash" title="{{index .UI "copy_hash"}}" aria-label="{{index .UI "copy_hash"}}"><svg class="icon" aria-hidden="true"><use href="#icon-copy"></use></svg></button></div>
+          {{with or .LastCommit.Message .LastCommit.Subject}}<div class="commit-description"><span id="commit-message" title="{{.}}">{{.}}</span><button class="tb-btn" type="button" id="toggle-commit" aria-controls="commit-message" aria-expanded="false" data-i18n-title="expand_commit" data-i18n-aria-label="expand_commit" title="{{index $.UI "expand_commit"}}" aria-label="{{index $.UI "expand_commit"}}" hidden><svg class="icon" aria-hidden="true"><use href="#icon-fwd"></use></svg></button></div>{{end}}
+        </div></div>{{end}}
+        <div class="info-actions">{{if .MirrorHref}}<a class="tb-btn panel-action" href="{{.MirrorHref}}" data-i18n="view_raw">{{index .UI "view_raw"}}</a>{{end}}{{if .RepoPath}}<button class="tb-btn panel-action" type="button" id="info-copy" data-i18n="copy_path">{{index .UI "copy_path"}}</button>{{end}}</div>
       </div>
     </span>
     {{if .SourceHref}}<a class="tb-btn" id="btn-source" href="{{.SourceHref}}" data-i18n-title="{{if or (eq .Kind "markdown-source") (eq .Kind "html-source")}}return_rendered{{else}}source{{end}}" data-i18n-aria-label="{{if or (eq .Kind "markdown-source") (eq .Kind "html-source")}}return_rendered{{else}}source{{end}}" title="{{if or (eq .Kind "markdown-source") (eq .Kind "html-source")}}{{index .UI "return_rendered"}}{{else}}{{index .UI "source"}}{{end}}" aria-label="{{if or (eq .Kind "markdown-source") (eq .Kind "html-source")}}{{index .UI "return_rendered"}}{{else}}{{index .UI "source"}}{{end}}"><svg class="icon" aria-hidden="true"><use href="#icon-code"></use></svg></a>{{end}}
     {{if .MirrorHref}}<span class="dl-wrap" id="dl-wrap">
-      <button class="tb-btn js-only" id="btn-dl" type="button" data-i18n-title="download" title="{{index .UI "download"}}" data-i18n-aria-label="download" aria-label="{{index .UI "download"}}" aria-haspopup="menu" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#icon-download"></use></svg></button>
-      <span class="dl-menu">
-        <a href="{{.MirrorHref}}" download><svg class="icon" aria-hidden="true"><use href="#icon-{{iconName .Kind false}}"></use></svg><span data-i18n="download_raw">{{index .UI "download_raw"}}</span> {{baseName .RepoPath}}{{if .FileSize}}<small>{{formatSize .FileSize false}}</small>{{end}}</a>
+      <button class="tb-btn js-only" id="btn-dl" type="button" data-i18n-title="download" title="{{index .UI "download"}}" data-i18n-aria-label="download" aria-label="{{index .UI "download"}}" aria-controls="download-options" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#icon-download"></use></svg></button>
+      <span class="dl-menu" id="download-options">
+        <a href="{{.MirrorHref}}" download><svg class="icon" aria-hidden="true"><use href="#icon-{{iconName .Kind false}}"></use></svg><span class="dl-details"><span class="dl-name">{{baseName .RepoPath}}</span><small><span data-i18n="download_raw">{{index .UI "download_raw"}}</span>{{if .FileSize}}<span>{{formatSize .FileSize false}}</span>{{end}}</small></span></a>
       </span>
     </span>
     <noscript><a class="tb-btn" href="{{.MirrorHref}}" download data-i18n-title="download" title="{{index .UI "download"}}" data-i18n-aria-label="download" aria-label="{{index .UI "download"}}"><svg class="icon" aria-hidden="true"><use href="#icon-download"></use></svg></a></noscript>{{end}}
@@ -109,6 +113,8 @@
     {{if .SearchEnabled}}<button class="tb-btn js-only" id="btn-search" type="button" data-i18n-title="search" title="{{index .UI "search"}}" data-i18n-aria-label="search" aria-label="{{index .UI "search"}}"><svg class="icon" aria-hidden="true"><use href="#icon-search"></use></svg></button>{{end}}
   </div>
 </header>
+<template id="code-tools-template"><div class="code-tools"><span class="code-language"></span><button type="button" class="tb-btn" data-copy-code data-i18n-title="copy_code" data-i18n-aria-label="copy_code"><svg class="icon" aria-hidden="true"><use href="#icon-copy"></use></svg></button></div></template>
+<div id="action-feedback" role="status" aria-atomic="true"></div>
 <div class="shell">
   <aside class="sidebar">
     <nav class="tree-nav" id="tree-src" data-i18n-aria-label="tree" aria-label="{{index .UI "tree"}}">
@@ -125,13 +131,13 @@
 <div class="scrim" id="scrim" aria-hidden="true"></div>
 {{if .SearchEnabled}}<div class="search-modal" id="search-modal" role="dialog" data-i18n-aria-label="search_label" aria-label="{{index .UI "search_label"}}" data-i18n-data-search-label="search_label" data-search-label="{{index .UI "search_label"}}" data-search-root="{{.RelRoot}}" data-search-src="{{.RelRoot}}search.json" data-i18n-data-search-placeholder="search_placeholder" data-search-placeholder="{{index .UI "search_placeholder"}}" data-i18n-data-search-intro="search_intro" data-search-intro="{{index .UI "search_intro"}}" data-i18n-data-search-empty="search_empty" data-search-empty="{{index .UI "search_empty"}}" data-i18n-data-search-unavailable="search_unavailable" data-search-unavailable="{{index .UI "search_unavailable"}}" data-i18n-data-search-files="search_files" data-search-files="{{index .UI "search_files"}}" data-i18n-data-search-headings="search_headings" data-search-headings="{{index .UI "search_headings"}}" data-i18n-data-search-select="search_select" data-search-select="{{index .UI "search_select"}}" data-i18n-data-search-open="search_open" data-search-open="{{index .UI "search_open"}}" data-i18n-data-search-escape="search_escape" data-search-escape="{{index .UI "search_escape"}}">
   <input class="search-input" id="search-input" type="text" data-i18n-aria-label="search_label" aria-label="{{index .UI "search_label"}}" data-i18n-placeholder="search_placeholder" placeholder="{{index .UI "search_placeholder"}}" autocomplete="off">
-  <div class="search-results" id="search-results"><div class="search-empty" data-i18n="search_intro">{{index .UI "search_intro"}}</div></div>
+  <div class="search-results" id="search-results"><div class="search-empty"><svg class="icon" aria-hidden="true"><use href="#icon-search"></use></svg><span data-i18n="search_intro">{{index .UI "search_intro"}}</span></div></div>
   <div class="search-foot"><span><kbd>↑</kbd><kbd>↓</kbd> <span data-i18n="search_select">{{index .UI "search_select"}}</span></span><span><kbd>Enter</kbd> <span data-i18n="search_open">{{index .UI "search_open"}}</span></span><span><kbd>Esc</kbd> <span data-i18n="search_escape">{{index .UI "search_escape"}}</span></span></div>
 </div>{{end}}
 <div class="overlay" id="tree-overlay" role="dialog" data-i18n-aria-label="tree" aria-label="{{index .UI "tree"}}">
   <div class="overlay-head">
-    <span>{{.SiteTitle}} · <span data-i18n="tree">{{index .UI "tree"}}</span></span>
-    <button class="tb-btn" id="btn-pin-tree" type="button" data-i18n-title="pin_tree_title" title="{{index .UI "pin_tree_title"}}"><svg class="icon" aria-hidden="true"><use href="#icon-pin"></use></svg><span data-i18n="pin_tree">{{index .UI "pin_tree"}}</span></button>
+    <span>{{.SiteTitle}}</span>
+    <button class="tb-btn" id="btn-pin-tree" type="button" data-i18n-aria-label="pin_tree_title" aria-label="{{index .UI "pin_tree_title"}}" data-i18n-title="pin_tree_title" title="{{index .UI "pin_tree_title"}}"><svg class="icon" aria-hidden="true"><use href="#icon-pin"></use></svg></button>
   </div>
   <nav class="overlay-tree" id="overlay-tree" data-i18n-aria-label="tree" aria-label="{{index .UI "tree"}}"></nav>
 </div>

@@ -1,7 +1,7 @@
 {
   "name": "Repolens",
   "identifier": "com.conteman.repolens.desktop",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "icon": "../../brand/assets/moss/desktop-1024.png",
   "updates": {
     "github": "ConteMan/repolens",

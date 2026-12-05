@@ -172,6 +172,7 @@ func newGoldmark(withAnchors, withMermaid bool) goldmark.Markdown {
 		highlighting.NewHighlighting(
 			highlighting.WithStyle(sharedHighlightTheme()),
 			highlighting.WithFormatOptions(sharedHighlightOptions()...),
+			highlighting.WithWrapperRenderer(renderFenceWrapper),
 		),
 	}
 	if withAnchors {
@@ -200,6 +201,27 @@ func newGoldmark(withAnchors, withMermaid bool) goldmark.Markdown {
 			),
 		),
 	)
+}
+
+// renderFenceWrapper preserves the author's language tag for browsing-layer controls.
+func renderFenceWrapper(w util.BufWriter, ctx highlighting.CodeBlockContext, entering bool) {
+	if entering {
+		language, _ := ctx.Language()
+		escaped := template.HTMLEscapeString(string(language))
+		_, _ = w.WriteString(`<div class="markdown-fence" data-code-language="` + escaped + `">`)
+		if !ctx.Highlighted() {
+			_, _ = w.WriteString("<pre><code")
+			if len(language) > 0 {
+				_, _ = w.WriteString(` class="language-` + escaped + `"`)
+			}
+			_ = w.WriteByte('>')
+		}
+		return
+	}
+	if !ctx.Highlighted() {
+		_, _ = w.WriteString("</code></pre>")
+	}
+	_, _ = w.WriteString("</div>\n")
 }
 
 func copyMeta(meta map[string]any) map[string]any {

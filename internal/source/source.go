@@ -35,6 +35,7 @@ type Commit struct {
 	Hash    string
 	Time    time.Time
 	Subject string
+	Message string
 }
 
 // File is a regular repository file in the materialized tree.
@@ -386,7 +387,7 @@ func lastCommitMap(ctx context.Context, repoDir, commitHash string) (map[string]
 		"--name-status",
 		"--find-renames",
 		"-z",
-		"--format=%x1e%H%x00%cI%x00%s%x00",
+		"--format=%x1e%H%x00%cI%x00%s%x00%B%x00",
 		commitHash,
 		"--",
 	)
@@ -398,14 +399,14 @@ func lastCommitMap(ctx context.Context, repoDir, commitHash string) (map[string]
 
 func parseNameStatusLog(out []byte) (map[string]*Commit, error) {
 	commits := make(map[string]*Commit)
-	records := bytes.Split(out, []byte{0x1e})
+	records := bytes.Split(bytes.TrimPrefix(out, []byte{0x1e}), []byte{0, 0x1e})
 	for _, record := range records {
 		record = bytes.Trim(record, "\x00\n\r")
 		if len(record) == 0 {
 			continue
 		}
 		fields := bytes.Split(record, []byte{0})
-		if len(fields) < 3 {
+		if len(fields) < 4 {
 			continue
 		}
 
@@ -418,9 +419,10 @@ func parseNameStatusLog(out []byte) (map[string]*Commit, error) {
 			Hash:    hash,
 			Time:    commitTime,
 			Subject: string(fields[2]),
+			Message: strings.TrimRight(string(fields[3]), "\r\n"),
 		}
 
-		for i := 3; i < len(fields); {
+		for i := 4; i < len(fields); {
 			status := strings.Trim(string(fields[i]), "\n\r")
 			i++
 			if status == "" {

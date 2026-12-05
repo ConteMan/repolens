@@ -66,6 +66,23 @@ func TestMarkdownGolden(t *testing.T) {
 	}
 }
 
+func TestMarkdownFenceLanguageFallback(t *testing.T) {
+	t.Parallel()
+	src := "```unlisted\"tag\n  <example>\n```\n\n```\nplain\n```\n"
+	got, err := NewMarkdown().Render([]byte(src), PageRef{}, MarkdownOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		`data-code-language="unlisted&#34;tag"><pre><code class="language-unlisted&#34;tag">  &lt;example&gt;`,
+		`data-code-language=""><pre><code>plain`,
+	} {
+		if !strings.Contains(string(got.HTML), want) {
+			t.Errorf("missing %q in %s", want, got.HTML)
+		}
+	}
+}
+
 func TestMarkdownTitleFallbackAndTOCThreshold(t *testing.T) {
 	t.Parallel()
 
