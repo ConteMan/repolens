@@ -109,7 +109,7 @@ jobs:
       - run: go test ./internal/desktop
       - run: go test ./internal/cli -run TestCLIAndNativeBuildParity
       - name: Build candidate installer
-        run: go tool mygo build -platform windows/amd64 -o "${{ runner.temp }}/desktop-build" ./cmd/repolens-desktop
+        run: python scripts/build-desktop.py --platform windows/amd64 --output "${{ runner.temp }}/desktop-build"
       - name: Verify installation and window
         shell: pwsh
         run: .github/scripts/desktop-windows-smoke.ps1

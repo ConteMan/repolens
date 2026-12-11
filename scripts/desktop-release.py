@@ -9,6 +9,8 @@ import re
 import shutil
 import stat
 import subprocess
+import sys
+import tarfile
 import tempfile
 from pathlib import Path
 
@@ -35,8 +37,8 @@ if not parser.parse_args().verify_only:
                               Path.home() / "Library/Application Support/Repolens/update-keys/mygo-update.key"))
     if not key.is_file() or stat.S_IMODE(key.stat().st_mode) != 0o600:
         raise SystemExit("Expected a readable private updater key with mode 0600")
-    subprocess.run(["go", "tool", "mygo", "build", "-platform", "darwin/universal,windows/amd64",
-                    "-o", str(output), str(package)], cwd=ROOT, check=True,
+    subprocess.run([sys.executable, ROOT / "scripts/build-desktop.py", "--platform", "darwin/universal,windows/amd64",
+                    "--output", str(output)], cwd=ROOT, check=True,
                    env=dict(os.environ, MYGO_UPDATER_PRIVATE_KEY=key.read_text().strip()))
     (output / "commit.txt").write_text(commit + "\n")
 
@@ -85,6 +87,17 @@ win = output / "windows-amd64"
 installer = win / f"repolens-setup-{version}-amd64.exe"
 win_archive = win / f"repolens-{version}-windows-amd64.tar.gz"
 win_manifest = win / "update-windows-amd64.json"
+cli = app / "Contents/Resources/bin/repolens"
+if set(subprocess.check_output(["lipo", "-archs", cli], text=True).split()) != {"arm64", "x86_64"}:
+    raise SystemExit("Bundled CLI must be Universal")
+if subprocess.check_output([cli, "version"], text=True).strip() != f"repolens {version}":
+    raise SystemExit("Bundled CLI version does not match desktop version")
+subprocess.run(["codesign", "--verify", "--strict", cli], check=True)
+for bundle, entry, binary in [(archive, "Repolens.app/Contents/Resources/bin/repolens", cli),
+                              (win_archive, "bin/repolens.exe", win / "bin/repolens.exe")]:
+    with tarfile.open(bundle) as tar:
+        if hashlib.sha256(tar.extractfile(entry).read()).digest() != sha256(binary):
+            raise SystemExit(f"Unexpected bundled CLI in {bundle}")
 verify_update(archive, manifest)
 verify_update(win_archive, win_manifest)
 

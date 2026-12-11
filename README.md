@@ -30,12 +30,17 @@ repolens 以 Git 仓库原样为内容源构建静态网站：Markdown 渲染（
 
 ## 安装
 
+### 安装桌面版（含 CLI）
+
+从 v1.12.0 起，macOS DMG 和 Windows x64 安装程序随附完整的 `repolens` 命令。macOS 也可运行 `brew install --cask conteman/tap/repolens-desktop`。在应用设置中启用终端命令，Windows 也可在安装时启用。macOS 用户请确认 `~/.local/bin` 在 shell 的 PATH 中。新开终端运行 `repolens version` 即可验证，使用 CLI 时可关闭桌面应用。
+
+已通过 Homebrew、Scoop 或独立归档安装的命令继续由原渠道升级。随附 CLI 随桌面版更新。卸载前可在设置中停用命令，Windows 卸载器也会清理本安装添加的 PATH 项。
+
+### 仅安装 CLI
+
 ```sh
 # macOS
 brew install conteman/tap/repolens
-
-# macOS 桌面应用
-brew install --cask conteman/tap/repolens-desktop
 
 # Windows（Scoop；或从 Releases 页直接下载 zip）
 scoop bucket add conteman https://github.com/ConteMan/homebrew-tap

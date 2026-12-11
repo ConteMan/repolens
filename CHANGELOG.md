@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### 中文
+
+- macOS 与 Windows 桌面安装包随附完整 CLI，可按需启用终端命令。已有 Homebrew、Scoop 或独立安装继续使用原升级渠道。
+
+### English
+
+- macOS and Windows desktop installers include the full CLI with optional terminal integration. Existing Homebrew, Scoop, and standalone installations keep their original update channel.
+
 ## [1.11.0] - 2026-12-05
 
 ### 中文

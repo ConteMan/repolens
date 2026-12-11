@@ -27,3 +27,4 @@
 | [021](021-native-desktop-rules.md) | 原生桌面端打开仓库与保存规则 |
 | [022](022-native-workspace.md) | 完整原生桌面工作区 |
 | [023](023-unified-windows.md) | Windows 桌面端与统一发布 |
+| [024](024-desktop-bundled-cli.md) | 桌面安装附带 CLI |

@@ -27,6 +27,9 @@ const (
 	userAgent         = "repolens-updater"
 )
 
+// distribution is set by the desktop packaging build.
+var distribution string
+
 type InstallSource string
 
 const (
@@ -74,6 +77,10 @@ func Run(ctx context.Context, opts Options) error {
 		out = io.Discard
 	}
 
+	if distribution == "desktop" {
+		fmt.Fprintln(out, "This CLI is bundled with Repolens Desktop. Check for updates in the app or use your desktop package manager.")
+		return nil
+	}
 	switch DetectInstallSource(exePath) {
 	case InstallSourceHomebrew:
 		fmt.Fprintln(out, "This repolens binary appears to be managed by Homebrew. Run: brew upgrade repolens")
@@ -147,7 +154,7 @@ func DetectInstallSource(exePath string) InstallSource {
 	// 检测逻辑要求对 Windows 路径在任何平台上行为一致（测试亦然）。
 	normalized := strings.ToLower(strings.ReplaceAll(exePath, "\\", "/"))
 	switch {
-	case strings.Contains(normalized, "/cellar/") || strings.Contains(normalized, "/homebrew/"):
+	case strings.Contains(normalized, "/caskroom/") || strings.Contains(normalized, "/cellar/") || strings.Contains(normalized, "/homebrew/"):
 		return InstallSourceHomebrew
 	case strings.Contains(normalized, "/scoop/apps/") || strings.Contains(normalized, "/scoop/shims/"):
 		return InstallSourceScoop
