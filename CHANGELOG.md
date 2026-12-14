@@ -7,13 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-14
+
 ### 中文
 
 - macOS 与 Windows 桌面安装包随附完整 CLI，可按需启用终端命令。已有 Homebrew、Scoop 或独立安装继续使用原升级渠道。
+- 修复 Windows 上读取 Git 归档时构建可能卡住的问题。
 
 ### English
 
 - macOS and Windows desktop installers include the full CLI with optional terminal integration. Existing Homebrew, Scoop, and standalone installations keep their original update channel.
+- Fixed a hang when reading Git archives on Windows.
 
 ## [1.11.0] - 2026-12-05
 
@@ -216,7 +220,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Project skeleton: CLI scaffold, design docs, ADRs, CI quality gate.
 - Vendored Mermaid v11.16.0 UMD build for local-only diagram rendering.
 
-[Unreleased]: https://github.com/ConteMan/repolens/compare/v1.11.0...HEAD
+[Unreleased]: https://github.com/ConteMan/repolens/compare/v1.12.0...HEAD
+[1.12.0]: https://github.com/ConteMan/repolens/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/ConteMan/repolens/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/ConteMan/repolens/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/ConteMan/repolens/compare/v1.8.0...v1.9.0
