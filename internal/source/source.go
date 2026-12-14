@@ -216,7 +216,13 @@ func materializeArchive(ctx context.Context, repoDir, commitHash, root string) e
 	}
 
 	extractErr := extractTar(stdout, root)
+	if extractErr == nil {
+		// Git may still be writing padding after the tar end marker. Drain it
+		// before Wait so a full pipe cannot block Git on Windows.
+		_, extractErr = io.Copy(io.Discard, stdout)
+	}
 	if extractErr != nil && cmd.Process != nil {
+		_ = stdout.Close()
 		_ = cmd.Process.Kill()
 	}
 	waitErr := cmd.Wait()
