@@ -1,5 +1,11 @@
 # Repolens 桌面版更新记录
 
+## 1.12.0
+
+桌面安装包随附 CLI。在应用设置中启用终端命令，已有独立安装可继续通过原渠道升级。修复 Windows 上读取 Git 归档时构建可能卡住的问题。
+
+Desktop installers include the CLI. Enable the terminal command in app settings. Existing standalone installations keep their own update channel. Fixed a hang when reading Git archives on Windows.
+
 ## 1.11.0
 
 - 桌面端生成的站点支持调整浮动侧栏宽度、复制代码和提交哈希、展开提交说明。搜索和顶栏工具同步更新。

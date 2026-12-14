@@ -6,6 +6,10 @@ repolens 面向单个 Git 仓库生成可离线阅读、可静态托管的站点
 
 具体任务和待决策提案在 [GitHub Issues](https://github.com/ConteMan/repolens/issues) 讨论。调整以下范围边界前，由维护者确认方向。已发布功能按版本查阅[更新记录](../CHANGELOG.md)，行为与验收条件见[功能规格](specs/README.md)。
 
+### 桌面安装附带 CLI
+
+桌面安装包随附同版本的完整 `repolens` 命令，用户可按需启用。已有独立 CLI 的用户继续通过原渠道管理命令，CI 和自动化仍有独立 CLI 安装入口。先验证签名安装包与应用内更新，再实现终端入口和冲突处理，最后同步发布与安装文档。[安装规划与验收](specs/024-desktop-bundled-cli.md)
+
 ## 当前范围之外
 
 - 全文搜索、格式导出（PDF、DOCX、EPUB）。

@@ -31,6 +31,12 @@ sequenceDiagram
     M->>T: 同步指向公开资产的清单
 ```
 
+## 桌面随附的终端命令
+
+桌面发布脚本通过 `scripts/build-desktop.py` 从 `cmd/repolens` 构建同版本 CLI。MyGo 在签名前将其纳入 macOS Universal 应用的 `Contents/Resources/bin/repolens` 或 Windows 安装目录的 `bin/repolens.exe`。发布校验比对签名更新归档中的文件与本地候选，并验证 macOS CLI 版本、架构和签名。CLI 工作流另行生成六个平台的独立归档。
+
+macOS 如已移除应用，可用 `readlink ~/.local/bin/repolens` 确认它指向 `~/Library/Application Support/Repolens/terminal/repolens`，再清理这两个符号链接。Windows 从设置停用或通过卸载器移除本安装登记的用户 PATH 项。
+
 ## 准备候选
 
 维护者同步修改 `cmd/repolens-desktop/mygo.json`、[桌面更新说明](../cmd/repolens-desktop/CHANGELOG.md) 与根目录 [CHANGELOG](../CHANGELOG.md)。MyGo 在构建时将桌面更新说明写入应用内更新清单。CI 在 Windows 上检查原生工作区并生成候选安装包。完成两端生成结果对比及 Windows runner 的安装、启动、构建、卸载验收，再打正式标签。1.10.0 的 Windows 11 实机体验回归按维护者确认安排在发布后。

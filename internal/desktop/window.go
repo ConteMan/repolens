@@ -5,6 +5,7 @@ package desktop
 import (
 	"errors"
 	"fmt"
+	"github.com/ConteMan/repolens/internal/terminalcli"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -37,6 +38,8 @@ const (
 )
 
 type desktopWindow struct {
+	terminalStatus  *terminalcli.Status
+	terminalError   error
 	buildState      desktopBuildState
 	page            desktopPage
 	siteTab         desktopSiteTab

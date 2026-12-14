@@ -7,8 +7,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/ConteMan/repolens/internal/terminalcli"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -145,6 +147,7 @@ func (d *desktopWindow) appPage(c *ui.Context) {
 					d.appError = mygo.Shell.OpenExternal(projectURL)
 				}
 			})
+			d.terminalControls(c)
 			d.preferenceRow(c, d.text("自动更新", "Automatic Updates"), func() {
 				old := d.preferences
 				ui.Row(c).FillWidth().Justify(ui.End).Children(func() {
@@ -324,4 +327,53 @@ func (d *desktopWindow) downloadUpdate() {
 			d.window.Invalidate()
 		})
 	}()
+}
+
+func (d *desktopWindow) refreshTerminal() {
+	s, err := terminalcli.Inspect()
+	d.terminalError = err
+	d.terminalStatus = &s
+}
+func (d *desktopWindow) terminalControls(c *ui.Context) {
+	if d.terminalStatus == nil {
+		d.refreshTerminal()
+	}
+	s := d.terminalStatus
+	if _, err := os.Stat(s.Binary); err != nil && d.terminalError == nil {
+		return
+	}
+	ui.Column(c).FillWidth().Gap(4).Margin(0, 0, 0, 16).Children(func() {
+		ui.Text(c, d.text("终端命令", "Terminal command")).Bold()
+		path := s.Binary
+		if s.Conflict != "" {
+			path = s.Conflict
+		}
+		ui.Text(c, strings.TrimSpace(strings.Join([]string{s.Source, s.Version, path}, " "))).Selectable()
+		label := d.text("启用终端命令", "Enable terminal command")
+		if s.Enabled {
+			label = d.text("停用终端命令", "Disable terminal command")
+		}
+		if s.Conflict != "" {
+			ui.Text(c, d.text("已检测到其他安装，请通过原渠道管理。", "Another installation was found. Use its original update channel."))
+		} else if s.Enabled && !s.InPath && runtime.GOOS == "darwin" {
+			ui.Text(c, d.text("请将 ~/.local/bin 加入 shell 的 PATH，再打开新终端。", "Add ~/.local/bin to your shell PATH and open a new terminal."))
+		} else if s.Enabled {
+			ui.Text(c, d.text("请在新终端运行 repolens version。", "Run repolens version in a new terminal."))
+		}
+		ui.Row(c).Gap(8).Children(func() {
+			if ui.Button(c.Key("terminal-toggle"), label).Disabled(!s.Enabled && (s.Conflict != "" || d.terminalError != nil)).Clicked() {
+				err := terminalcli.Change(!s.Enabled)
+				d.refreshTerminal()
+				if err != nil {
+					d.terminalError = err
+				}
+			}
+			if ui.Button(c.Key("terminal-refresh"), d.text("重新检测", "Refresh")).Clicked() {
+				d.refreshTerminal()
+			}
+		})
+		if d.terminalError != nil {
+			ui.Text(c, d.terminalError.Error()).Selectable()
+		}
+	})
 }

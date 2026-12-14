@@ -1,12 +1,15 @@
 {
   "name": "Repolens",
   "identifier": "com.conteman.repolens.desktop",
-  "version": "1.11.0",
+  "version": "1.12.0",
   "icon": "../../brand/assets/moss/desktop-1024.png",
   "updates": {
     "github": "ConteMan/repolens",
     "tagPrefix": "v",
     "publicKey": "AYAoOvhSTQIemkl1LwrAdBzusuULkIGZro1CAMT3m44="
+  },
+  "windows": {
+    "installerInclude": "terminal.nsh"
   },
   "macos": {
     "minimumSystemVersion": "13.0",

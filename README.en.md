@@ -30,12 +30,17 @@ Documentation often already lives in a Git repository, but reading it comfortabl
 
 ## Install
 
+### Install the desktop app with the CLI
+
+Starting with v1.12.0, the macOS DMG and Windows x64 installer include the full `repolens` CLI. On macOS you can also run `brew install --cask conteman/tap/repolens-desktop`. Enable the terminal command in app settings or during Windows setup. On macOS, make sure `~/.local/bin` is on your shell PATH. Open a new terminal and run `repolens version`. The CLI works with the desktop app closed.
+
+Existing Homebrew, Scoop, and standalone installations keep their original update channel. The bundled CLI updates with the app. Disable the command in settings before uninstalling. The Windows uninstaller also removes the PATH entry it registered.
+
+### Install only the CLI
+
 ```sh
 # macOS
 brew install conteman/tap/repolens
-
-# macOS desktop app
-brew install --cask conteman/tap/repolens-desktop
 
 # Windows (Scoop; or grab the zip from the Releases page)
 scoop bucket add conteman https://github.com/ConteMan/homebrew-tap

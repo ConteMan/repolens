@@ -15,6 +15,27 @@ if (@($installer).Count -ne 1) { throw 'Expected one candidate installer' }
 $setup = Start-Process $installer.FullName -ArgumentList "/S /D=$install" -PassThru -Wait
 if ($setup.ExitCode -ne 0) { throw "Installer exited with $($setup.ExitCode)" }
 
+$cli = Join-Path $install 'bin/repolens.exe'
+$version = (Get-Content cmd/repolens-desktop/mygo.json | ConvertFrom-Json).version
+if ((& $cli version) -ne "repolens $version") { throw 'Unexpected bundled CLI version' }
+if ((& $cli upgrade --check) -notmatch 'bundled with Repolens Desktop') { throw 'Wrong upgrade channel' }
+& $cli build $repo -o "$work/CLI output"
+if (!(Test-Path "$work/CLI output/view/index.html")) { throw 'Bundled CLI failed to build the fixture' }
+$priorPath = [Environment]::GetEnvironmentVariable('Path','User')
+function Set-TerminalCommand($mode) {
+    (Start-Process "$install/Repolens.exe" -ArgumentList "-terminal $mode" -Wait -PassThru).ExitCode
+}
+if ((Set-TerminalCommand enable) -ne 0 -or (Set-TerminalCommand enable) -ne 0) { throw 'Terminal registration failed' }
+if (([Environment]::GetEnvironmentVariable('Path','User') -split ';') -notcontains (Join-Path $install 'bin')) { throw 'User PATH entry missing' }
+if ((Set-TerminalCommand disable) -ne 0 -or [Environment]::GetEnvironmentVariable('Path','User') -ne $priorPath) { throw 'Terminal deregistration changed existing PATH' }
+$other = New-Item -ItemType Directory "$work/existing CLI"
+Copy-Item $cli "$other/repolens.exe"
+$previousProcessPath = $env:Path
+$env:Path = "$other;$env:Path"
+if ((Set-TerminalCommand enable) -eq 0) { throw 'Existing CLI was displaced' }
+$env:Path = $previousProcessPath
+if ((Set-TerminalCommand enable) -ne 0) { throw 'Re-enabling failed' }
+
 $app = Start-Process "$install/Repolens.exe" -ArgumentList "-lang en `"$repo`"" -PassThru
 try {
     for ($i = 0; $i -lt 100; $i++) {
@@ -57,4 +78,5 @@ try {
         Start-Sleep -Milliseconds 200
     }
     if (Test-Path "$install/Repolens.exe") { throw 'Uninstaller left the installed executable' }
+    if ([Environment]::GetEnvironmentVariable('Path','User') -ne $priorPath) { throw 'Uninstaller left its PATH entry' }
 }
