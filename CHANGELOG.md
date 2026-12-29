@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### 中文
+
+- Markdown 图片和 Mermaid 图表共用放大预览器，支持拖动、双指或滚轮缩放和适应窗口。可下载图片原文件，或将完整图表导出为 SVG 和高清 PNG。
+
+### English
+
+- Open Markdown images and Mermaid diagrams in a shared viewer. Pan, pinch, use the scroll wheel or fit the content to the window. Download original images or export entire diagrams as SVG or high-resolution PNG.
+
 ## [1.12.2] - 2026-12-29
 
 ### 中文

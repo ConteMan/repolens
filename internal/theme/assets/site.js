@@ -1265,6 +1265,7 @@
       loadMermaidIfNeeded(doc);
       setupTreeDOM();
       setupCodeTools();
+      if (viewer) viewer.setup();
       applyLanguage();
       applyToolbarState();
       initMermaid();
@@ -1295,6 +1296,248 @@
     }
   }
 
+  // Share a single modal and gesture state across document navigations.
+  function createMediaViewer() {
+    var dialog = $("media-viewer");
+    if (!dialog || !dialog.showModal) return null;
+    var stage = dialog.querySelector(".viewer-stage");
+    var image = stage.querySelector("img");
+    var tools = dialog.querySelector(".viewer-tools");
+    var notice = dialog.querySelector(".viewer-notice");
+    var pointers = new Map();
+    var triggers = new WeakSet();
+    var source, diagram, width, height, scale, fitScale, x, y, readout;
+    var backdropPress = null;
+
+    function enable(element) {
+      if (element.closest("a, button, [contenteditable]") ||
+          !element.closest("#content .page-markdown, #content .readme")) return;
+      triggers.add(element);
+      element.setAttribute("data-preview", "");
+      element.setAttribute("role", "button");
+      element.setAttribute("aria-haspopup", "dialog");
+      element.tabIndex = 0;
+      if (!element.title) {
+        element.dataset.i18nTitle = "viewer_open";
+        element.title = uiText("viewer_open");
+      }
+      if (!element.getAttribute("alt") && !element.hasAttribute("aria-label")) {
+        element.dataset.i18nAriaLabel = "viewer_open";
+        element.setAttribute("aria-label", uiText("viewer_open"));
+      }
+    }
+
+    function setup() {
+      if (dialog.open) dialog.close();
+      document.querySelectorAll("#content :is(.page-markdown, .readme) img:not(.mermaid img)").forEach(enable);
+    }
+
+    function draw() {
+      var limitX = Math.max(0, (width * scale - stage.clientWidth) / 2 + 16);
+      var limitY = Math.max(0, (height * scale - stage.clientHeight) / 2 + 16);
+      x = Math.max(-limitX, Math.min(limitX, x));
+      y = Math.max(-limitY, Math.min(limitY, y));
+      image.style.transform = "translate(-50%, -50%) translate(" + x + "px," + y + "px) scale(" + scale + ")";
+      readout.textContent = Math.round(scale * 100) + "%";
+    }
+
+    function fit() {
+      fitScale = Math.min(1, Math.max(1, stage.clientWidth - 32) / width, Math.max(1, stage.clientHeight - 32) / height);
+      scale = fitScale;
+      x = y = 0;
+      draw();
+    }
+
+    function zoom(factor, from, to) {
+      var rect = stage.getBoundingClientRect();
+      var center = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      from = from || center;
+      to = to || from;
+      var next = Math.max(fitScale, Math.min(12, scale * factor));
+      x = to.x - center.x - (from.x - center.x - x) * next / scale;
+      y = to.y - center.y - (from.y - center.y - y) * next / scale;
+      scale = next;
+      draw();
+    }
+
+    function save(blob, name) {
+      var link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = name;
+      link.click();
+      setTimeout(function () { URL.revokeObjectURL(link.href); }, 30000);
+    }
+
+    function exportSVG(svg) {
+      var copy = svg.cloneNode(true);
+      copy.removeAttribute("style");
+      copy.setAttribute("width", width);
+      copy.setAttribute("height", height);
+      // A downloaded SVG can be opened as an active document.
+      copy.querySelectorAll("script, iframe, object, embed, animate, set, animateTransform, animateMotion").forEach(function (node) { node.remove(); });
+      copy.querySelectorAll("*").forEach(function (node) {
+        Array.from(node.attributes).forEach(function (attr) {
+          if (/^on/i.test(attr.name) || (/^(href|src)$/i.test(attr.localName) && !/^(#|data:image\/)/i.test(attr.value))) {
+            node.removeAttributeNode(attr);
+          }
+        });
+      });
+      return new XMLSerializer().serializeToString(copy);
+    }
+
+    async function download(format) {
+      var trigger = source;
+      notice.textContent = "";
+      try {
+        if (format === "original") {
+          var url = new URL(image.src);
+          var name = decodeURIComponent(url.pathname.split("/").pop()) || "image";
+          if (url.protocol === "data:") name = "image";
+          if (url.origin === location.origin || url.protocol === "data:") {
+            var link = document.createElement("a");
+            link.href = url.href;
+            link.download = name;
+            link.click();
+          } else {
+            var response = await fetch(url, { credentials: "omit" });
+            if (!response.ok) throw new Error("Image unavailable");
+            save(await response.blob(), name);
+          }
+        } else if (format === "svg") {
+          save(new Blob([diagram], { type: "image/svg+xml;charset=utf-8" }), "diagram.svg");
+        } else {
+          var ratio = Math.min(2, 8192 / width, 8192 / height, Math.sqrt(16000000 / (width * height)));
+          var canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(width * ratio));
+          canvas.height = Math.max(1, Math.round(height * ratio));
+          var ctx = canvas.getContext("2d");
+          ctx.fillStyle = getComputedStyle(body).backgroundColor;
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          await image.decode();
+          if (source !== trigger) return;
+          ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+          var png = await new Promise(function (resolve) { canvas.toBlob(resolve, "image/png"); });
+          if (!png) throw new Error("Canvas encoding failed");
+          save(png, "diagram.png");
+        }
+      } catch (_) {
+        if (source === trigger) notice.textContent = uiText(format === "png" ? "viewer_png_error" : "viewer_error");
+      }
+    }
+
+    function button(key, icon, action, text) {
+      var btn = document.createElement("button");
+      btn.className = "tb-btn";
+      btn.type = "button";
+      btn.title = uiText(key);
+      btn.setAttribute("aria-label", btn.title);
+      if (icon) btn.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#icon-' + icon + '"></use></svg>';
+      if (text) btn.append(text);
+      btn.addEventListener("click", action);
+      tools.append(btn);
+      return btn;
+    }
+
+    function open(target) {
+      var svg = target.matches("pre") && target.querySelector("svg");
+      if (dialog.open || (!svg && !target.naturalWidth)) return;
+      width = svg ? svg.viewBox.baseVal.width : target.naturalWidth;
+      height = svg ? svg.viewBox.baseVal.height : target.naturalHeight;
+      if (!(width > 0 && height > 0)) return;
+      source = target;
+      diagram = svg ? exportSVG(svg) : null;
+      image.alt = target.alt || (svg && svg.getAttribute("aria-roledescription")) || uiText("viewer_title");
+      image.src = svg ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(diagram) : target.currentSrc || target.src;
+      image.style.width = width + "px";
+      image.style.height = height + "px";
+      image.classList.toggle("viewer-diagram", !!svg);
+      tools.replaceChildren();
+      button("zoom_out", "minus", function () { zoom(0.8); });
+      readout = document.createElement("span");
+      tools.append(readout);
+      button("zoom_in", "plus", function () { zoom(1.25); });
+      button("viewer_fit", "fit", fit);
+      tools.append(document.createElement("i"));
+      if (svg) {
+        button("viewer_svg", null, function () { download("svg"); }, "SVG");
+        button("viewer_png", null, function () { download("png"); }, "PNG");
+      } else {
+        button("viewer_original", "download", function () { download("original"); });
+      }
+      tools.append(document.createElement("i"));
+      var close = button("viewer_close", "close", function () { dialog.close(); });
+      dialog.showModal();
+      fit();
+      close.focus({ preventScroll: true });
+    }
+
+    function gesture() {
+      var points = Array.from(pointers.values());
+      var a = points[0], b = points[1] || a;
+      return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, distance: Math.hypot(b.x - a.x, b.y - a.y) };
+    }
+    stage.addEventListener("pointerdown", function (e) {
+      if (e.button !== 0) return;
+      backdropPress = !pointers.size && e.target === stage ? e : null;
+      stage.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, e);
+    });
+    stage.addEventListener("pointermove", function (e) {
+      if (!pointers.has(e.pointerId)) return;
+      if (backdropPress && Math.hypot(e.x - backdropPress.x, e.y - backdropPress.y) > 5) backdropPress = null;
+      var before = gesture();
+      pointers.set(e.pointerId, e);
+      var after = gesture();
+      zoom(before.distance ? after.distance / before.distance : 1, before, after);
+    });
+    stage.addEventListener("lostpointercapture", function (e) { pointers.delete(e.pointerId); });
+    stage.addEventListener("pointerup", function (e) {
+      if (backdropPress && e.pointerId === backdropPress.pointerId) dialog.close();
+      backdropPress = null;
+    });
+    stage.addEventListener("wheel", function (e) {
+      e.preventDefault();
+      zoom(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.003)), e);
+    }, { passive: false });
+    dialog.addEventListener("click", function (e) {
+      if (e.target === dialog) dialog.close();
+    });
+    dialog.addEventListener("keydown", function (e) {
+      e.stopPropagation();
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === "+" || e.key === "=") zoom(1.25);
+      else if (e.key === "-") zoom(0.8);
+      else if (e.key === "0") fit();
+      else if (/^Arrow/.test(e.key)) {
+        x += e.key === "ArrowLeft" ? 40 : e.key === "ArrowRight" ? -40 : 0;
+        y += e.key === "ArrowUp" ? 40 : e.key === "ArrowDown" ? -40 : 0;
+        draw();
+      } else return;
+      e.preventDefault();
+    });
+    dialog.addEventListener("close", function () {
+      if (dialog.open) return;
+      pointers.clear();
+      backdropPress = null;
+      image.removeAttribute("src");
+      notice.textContent = "";
+      if (source && source.isConnected) source.focus({ preventScroll: true });
+      source = diagram = null;
+    });
+    window.addEventListener("resize", function () { if (dialog.open) fit(); });
+    document.addEventListener("click", function (e) {
+      var target = e.target.closest("[data-preview]");
+      if (triggers.has(target) && !e.defaultPrevented && !e.target.closest("a,button") && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) open(target);
+    });
+    document.addEventListener("keydown", function (e) {
+      if (triggers.has(e.target) && (e.key === "Enter" || e.key === " ")) {
+        e.preventDefault();
+        open(e.target);
+      }
+    });
+    return { setup: setup, enable: enable };
+  }
+
   function loadMermaidIfNeeded(doc) {
     if (window.mermaid || !doc.querySelector('script[src$="mermaid.min.js"]')) {
       return;
@@ -1321,6 +1564,7 @@
         querySelector: ".mermaid",
         postRenderCallback: function (id) {
           var svg = document.getElementById(id);
+          if (viewer && svg && svg.parentElement.matches("pre.mermaid") && !svg.querySelector(".error-icon")) viewer.enable(svg.parentElement);
           if (svg && svg.matches("svg.flowchart") && svg.viewBox.baseVal.width > 0) {
             // Keep the default 16px labels at 12px or larger on narrow screens.
             svg.style.minWidth = svg.viewBox.baseVal.width * 0.75 + "px";
@@ -1597,6 +1841,8 @@
     }
   }
 
+  var viewer = createMediaViewer();
+  if (viewer) viewer.setup();
   setupTreeDOM();
   setupCodeTools();
   applyLanguage();

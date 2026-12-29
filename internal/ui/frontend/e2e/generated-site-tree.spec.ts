@@ -18,7 +18,8 @@ test.beforeAll(async () => {
   leftOutput = join(fixtureRoot, "dist-left");
   rightOutput = join(fixtureRoot, "dist-right");
   mkdirSync(join(repository, "docs", "deeply", "nested"), { recursive: true });
-  writeFileSync(join(repository, "README.md"), "# Home\n");
+  writeFileSync(join(repository, "README.md"), "# Home\n\n![Mark](mark.png)\n\n[![Linked](mark.png)](docs/other.md)\n");
+  writeFileSync(join(repository, "mark.png"), readFileSync("../../../brand/assets/moss/desktop-1024.png"));
   writeFileSync(join(repository, currentPath), "# Current file\n\nCurrent `content`.\n\n```js {linenos=inline}\n  const message = '<hello>';\n\n  console.log(message);\n```\n");
   writeFileSync(join(repository, "docs", "other.md"), "# Other file\n\n[Diagrams](diagrams.md)\n");
   const diagrams = [
@@ -62,6 +63,7 @@ test.beforeAll(async () => {
     try {
       if (statSync(filePath).isDirectory()) filePath = join(filePath, "index.html");
       const contentTypes: Record<string, string> = {
+        ".png": "image/png",
         ".css": "text/css",
         ".html": "text/html",
         ".js": "text/javascript",
@@ -948,4 +950,74 @@ test("renders local Mermaid diagrams on navigation and reload with distinct flow
     svg.getBoundingClientRect().width / (svg as SVGSVGElement).viewBox.baseVal.width
   )).toBeGreaterThanOrEqual(0.749);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("previews README images, restores focus and preserves linked image navigation", async ({ page }) => {
+  await page.goto(`${siteURL}/view/`);
+  const mark = page.locator('#content img[alt="Mark"]');
+  await mark.focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Image and diagram viewer" });
+  await expect(dialog).toBeVisible();
+  const preview = dialog.locator("img");
+  const initial = await preview.boundingBox();
+  await dialog.getByRole("button", { name: "Zoom in" }).click();
+  expect((await preview.boundingBox())!.width).toBeGreaterThan(initial!.width);
+  await dialog.getByRole("button", { name: "Fit to window" }).click();
+  expect((await preview.boundingBox())!.width).toBeCloseTo(initial!.width);
+  const [download] = await Promise.all([
+    page.waitForEvent("download"), dialog.getByRole("button", { name: "Download original" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe("mark.png");
+  expect(readFileSync(await download.path())).toEqual(readFileSync("../../../brand/assets/moss/desktop-1024.png"));
+  await page.keyboard.press("Escape");
+  await expect(mark).toBeFocused();
+  await mark.click();
+  await dialog.locator(".viewer-stage").click({ position: { x: 4, y: 4 } });
+  await expect(dialog).toBeHidden();
+  const linked = page.locator('#content img[alt="Linked"]');
+  await expect(linked).not.toHaveAttribute("data-preview", "");
+  await linked.click();
+  await expect(page).toHaveURL(/docs\/other.md\/$/);
+  await expect(dialog).toBeHidden();
+});
+
+test("previews Mermaid after PJAX and exports the entire diagram at any zoom", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.setViewportSize({ width: 360, height: 720 });
+  await page.goto(`${siteURL}/view/docs/other.md/`);
+  await page.locator('#content a[href*="diagrams.md"]').click();
+  const chart = page.locator("pre.mermaid[data-preview]").first();
+  const bounds = await chart.locator("svg").first().evaluate(svg => {
+    const { width, height } = (svg as SVGSVGElement).viewBox.baseVal;
+    return { width, height };
+  });
+  await chart.click();
+  const dialog = page.locator("#media-viewer");
+  await expect(dialog).toBeVisible();
+  const preview = dialog.locator("img");
+  await preview.hover();
+  const before = await preview.boundingBox();
+  await page.mouse.wheel(0, -400);
+  await expect.poll(async () => (await preview.boundingBox())!.width).toBeGreaterThan(before!.width);
+  const zoomed = await preview.boundingBox();
+  await page.mouse.down();
+  await page.mouse.move(100, 350);
+  await page.mouse.up();
+  expect((await preview.boundingBox())!.x).not.toBe(zoomed!.x);
+  for (const format of ["SVG", "PNG"]) {
+    const [download] = await Promise.all([
+      page.waitForEvent("download"), dialog.getByRole("button", { name: `Download ${format}` }).click(),
+    ]);
+    const data = readFileSync(await download.path());
+    if (format === "SVG") {
+      expect(data.toString()).toContain("Result");
+      expect(data.toString()).toContain(`width="${bounds.width}"`);
+    } else {
+      expect(data.readUInt32BE(16)).toBe(Math.round(bounds.width * 2));
+      expect(data.readUInt32BE(20)).toBe(Math.round(bounds.height * 2));
+    }
+  }
+  await dialog.getByRole("button", { name: "Close preview" }).click();
+  await expect(chart).toBeFocused();
 });

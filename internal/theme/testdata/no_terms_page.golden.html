@@ -29,6 +29,7 @@
   <symbol id="icon-minus" viewBox="0 0 16 16"><path d="M3.5 8h9"/></symbol>
   <symbol id="icon-plus" viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></symbol>
   <symbol id="icon-width" viewBox="0 0 16 16"><path d="M2 2.5v11M14 2.5v11M5 8h6M5 8l1.6-1.6M5 8l1.6 1.6M11 8L9.4 6.4M11 8l-1.6 1.6"/></symbol>
+  <symbol id="icon-fit" viewBox="0 0 16 16"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></symbol>
   <symbol id="icon-download" viewBox="0 0 16 16"><path d="M8 2.5v7.5M4.8 7l3.2 3 3.2-3M3 13h10"/></symbol>
   <symbol id="icon-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.2"/><path d="M10.2 10.2L14 14"/></symbol>
   <symbol id="icon-info" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.7"/><path d="M8 7.2V11"/><circle cx="8" cy="5" r=".35"/></symbol>
@@ -38,6 +39,7 @@
   <symbol id="icon-collapse-all" viewBox="0 0 16 16"><path d="M2 10V2h8"/><rect x="5" y="5" width="9" height="9" rx="1"/><path d="M7 9.5h5"/></symbol>
   <symbol id="icon-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-1h-8v8h1"/></symbol>
   <symbol id="icon-locate" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3.5"/><path d="M8 1.5V4M8 12v2.5M1.5 8H4M12 8h2.5"/></symbol>
+  <symbol id="icon-close" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4L4 12"/></symbol>
 </svg>
 <header class="topbar">
   <div class="tb-group js-only">
@@ -134,6 +136,11 @@
 </div>
 
 
+<dialog id="media-viewer" aria-label="图片与图表预览" data-i18n-aria-label="viewer_title">
+  <div class="viewer-stage"><img alt="" draggable="false"></div>
+  <div class="viewer-tools" role="group" aria-label="图片与图表预览" data-i18n-aria-label="viewer_title"></div>
+  <div class="viewer-notice" role="status"></div>
+</dialog>
 
 <script defer src="../_assets/site.js"></script>
 </body>
