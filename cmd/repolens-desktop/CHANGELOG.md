@@ -1,5 +1,11 @@
 # Repolens 桌面版更新记录
 
+## 1.12.1
+
+生成的站点在跳转时显示居中的 Repolens 折页标志和加载环。点击标志可手动进入站点。重新构建并部署已有站点即可使用新样式。
+
+Generated sites now show the centered Repolens mark and a loading ring during redirects. Select the mark to open the site manually. Rebuild and redeploy existing sites to see the new design.
+
 ## 1.12.0
 
 桌面安装包随附 CLI。在应用设置中启用终端命令，已有独立安装可继续通过原渠道升级。修复 Windows 上读取 Git 归档时构建可能卡住的问题。
