@@ -160,6 +160,18 @@ func (r *Renderer) Page(w io.Writer, d PageData) error {
 	return r.templates.ExecuteTemplate(w, "layout", view)
 }
 
+// RootIndex renders the standalone redirect without loading the browser theme assets.
+func (r *Renderer) RootIndex(w io.Writer, d PageData) error {
+	view := struct {
+		PageData
+		Mark template.HTML
+	}{
+		PageData: fillPageDefaults(d),
+		Mark:     template.HTML(brand.MarkSVG),
+	}
+	return r.templates.ExecuteTemplate(w, "root-index", view)
+}
+
 func fillPageDefaults(d PageData) PageData {
 	if d.FaviconPath == "" {
 		d.FaviconPath = "_assets/favicon.svg"
@@ -454,6 +466,7 @@ var uiZH = map[string]string{
 	"open_image":           "打开图片",
 	"html_preview":         "HTML 预览",
 	"bytes":                "%s 字节",
+	"loading_site":         "正在加载…",
 	"open_site":            "打开站点",
 	"not_found":            "页面不存在",
 	"not_found_hint":       "你访问的路径在本站没有对应内容，可能来自指向仓库之外的链接。",
@@ -560,6 +573,7 @@ var uiEN = map[string]string{
 	"open_image":           "Open image",
 	"html_preview":         "HTML preview",
 	"bytes":                "%s bytes",
+	"loading_site":         "Loading…",
 	"open_site":            "Open site",
 	"not_found":            "Page not found",
 	"not_found_hint":       "This path has no content on this site. The link may point outside the repository.",

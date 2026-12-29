@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.12.1] - 2026-12-29
+
+### 中文
+
+- 站点根页面跳转时仅显示居中的 Repolens 折页标志和加载环。点击标志可手动进入站点。页面支持深色模式和减少动态效果偏好。
+- 已发布的站点需要重新构建并部署才能显示新样式。仓库自带的根 `index.html` 保持原样。
+
+### English
+
+- The root redirect page now shows just the Repolens mark and a loading ring. Select the mark to open the site manually. The page supports dark mode and reduced motion.
+- Rebuild and redeploy existing sites to see the new design. A repository's own root `index.html` remains unchanged.
+
 ## [1.12.0] - 2026-12-14
 
 ### 中文
@@ -220,7 +232,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Project skeleton: CLI scaffold, design docs, ADRs, CI quality gate.
 - Vendored Mermaid v11.16.0 UMD build for local-only diagram rendering.
 
-[Unreleased]: https://github.com/ConteMan/repolens/compare/v1.12.0...HEAD
+[Unreleased]: https://github.com/ConteMan/repolens/compare/v1.12.1...HEAD
+[1.12.1]: https://github.com/ConteMan/repolens/compare/v1.12.0...v1.12.1
 [1.12.0]: https://github.com/ConteMan/repolens/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/ConteMan/repolens/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/ConteMan/repolens/compare/v1.9.0...v1.10.0

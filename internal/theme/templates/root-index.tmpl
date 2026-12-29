@@ -1,0 +1,64 @@
+{{define "root-index"}}<!doctype html>
+<html lang="{{.Lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{{if .NoIndex}}<meta name="robots" content="noindex">{{end}}
+<meta http-equiv="refresh" content="0; url=view/">
+<title>{{.SiteTitle}}</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #fff;
+    --mark: #385442;
+    --hover: #edf0e4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1117;
+      --mark: #b7ceae;
+      --hover: #14281d;
+    }
+  }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    background: var(--bg);
+  }
+  a {
+    display: grid;
+    place-items: center;
+    color: var(--mark);
+    border-radius: 50%;
+  }
+  a:hover { background: var(--hover); }
+  a:focus-visible { outline: 2px solid; outline-offset: 5px; }
+  .ring, .mark { grid-area: 1 / 1; }
+  .mark svg {
+    display: block;
+    width: 48px;
+    height: 48px;
+  }
+  .mark path { fill: currentColor; }
+  @media (prefers-reduced-motion: no-preference) {
+    .ring { animation: spin 1.2s linear infinite; }
+  }
+  @keyframes spin { to { transform: rotate(1turn); } }
+</style>
+</head>
+<body>
+<main aria-label="{{.UI.loading_site}}">
+  <a href="view/" aria-label="{{.UI.open_site}}">
+    <svg class="ring" aria-hidden="true" width="80" height="80" viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="2.5">
+      <circle cx="40" cy="40" r="38" opacity=".15"/>
+      <path d="M40 2a38 38 0 0 1 38 38" stroke-linecap="round"/>
+    </svg>
+    <span class="mark" aria-hidden="true">{{.Mark}}</span>
+  </a>
+</main>
+</body>
+</html>
+{{end}}
