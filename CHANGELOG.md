@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-29
+
+### 中文
+
+- Markdown 图片和 Mermaid 图表共用放大预览器，支持拖动、双指或滚轮缩放和适应窗口。可下载图片原文件，或将完整图表导出为 SVG 和高清 PNG。
+- 修复带链接的 Markdown 图片可能无法显示的问题。点击这类图片仍会打开链接。已有站点需重新构建并部署。
+
+### English
+
+- Open Markdown images and Mermaid diagrams in a shared viewer. Pan, pinch, use the scroll wheel or fit the content to the window. Download original images or export entire diagrams as SVG or high-resolution PNG.
+- Fixed broken images nested in Markdown links. Clicking these images still follows the link. Rebuild and redeploy existing sites to apply the update.
+
 ## [1.12.2] - 2026-12-29
 
 ### 中文
@@ -242,7 +254,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Project skeleton: CLI scaffold, design docs, ADRs, CI quality gate.
 - Vendored Mermaid v11.16.0 UMD build for local-only diagram rendering.
 
-[Unreleased]: https://github.com/ConteMan/repolens/compare/v1.12.2...HEAD
+[Unreleased]: https://github.com/ConteMan/repolens/compare/v1.13.0...HEAD
+[1.13.0]: https://github.com/ConteMan/repolens/compare/v1.12.2...v1.13.0
 [1.12.2]: https://github.com/ConteMan/repolens/compare/v1.12.1...v1.12.2
 [1.12.1]: https://github.com/ConteMan/repolens/compare/v1.12.0...v1.12.1
 [1.12.0]: https://github.com/ConteMan/repolens/compare/v1.11.0...v1.12.0

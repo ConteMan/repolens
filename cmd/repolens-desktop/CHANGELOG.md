@@ -1,5 +1,13 @@
 # Repolens 桌面版更新记录
 
+## 1.13.0
+
+- Markdown 图片和 Mermaid 图表共用放大预览器，支持拖动、双指或滚轮缩放和适应窗口。可下载图片原文件，或将完整图表导出为 SVG 和高清 PNG。
+- 修复带链接的 Markdown 图片可能无法显示的问题。点击这类图片仍会打开链接。已有站点需重新构建并部署。
+
+- Open Markdown images and Mermaid diagrams in a shared viewer. Pan, pinch, use the scroll wheel or fit the content to the window. Download original images or export entire diagrams as SVG or high-resolution PNG.
+- Fixed broken images nested in Markdown links. Clicking these images still follows the link. Rebuild and redeploy existing sites to apply the update.
+
 ## 1.12.2
 
 内置 Mermaid 升级至 12.4.1。流程图默认使用 ELK 布局，圆角折线和分开的箭头让多分支关系更清晰。图表背景与正文融为一体，窄屏可在宽流程图内横向滚动。已有站点重新构建后生效。

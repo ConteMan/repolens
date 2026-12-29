@@ -758,7 +758,7 @@ func TestGlossaryAppendixAndDrawer(t *testing.T) {
 		t.Fatalf("Page() error = %v", err)
 	}
 	blank := empty.String()
-	for _, not := range []string{`class="glossary-appendix"`, `id="glossary-ui"`, `id="btn-glossary"`, `id="glossary-drawer"`, `id="icon-glossary"`, `id="icon-close"`} {
+	for _, not := range []string{`class="glossary-appendix"`, `id="glossary-ui"`, `id="btn-glossary"`, `id="glossary-drawer"`, `id="icon-glossary"`} {
 		if strings.Contains(blank, not) {
 			t.Fatalf("page without terms unexpectedly contains %q\n%s", not, blank)
 		}
@@ -784,7 +784,7 @@ func TestNoTermsPageBytesMatchBaseline(t *testing.T) {
 		t.Fatalf("Page() error = %v", err)
 	}
 	got := out.String()
-	for _, not := range []string{`id="icon-glossary"`, `id="icon-close"`, `glossary-appendix`, `id="glossary-ui"`} {
+	for _, not := range []string{`id="icon-glossary"`, `glossary-appendix`, `id="glossary-ui"`} {
 		if strings.Contains(got, not) {
 			t.Fatalf("no-terms page contains %q", not)
 		}
