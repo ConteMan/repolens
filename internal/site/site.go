@@ -729,21 +729,15 @@ func (b *Builder) writePage(outDir, pageURL string, data theme.PageData) error {
 }
 
 func (b *Builder) writeRootIndex(outDir string) error {
-	noindex := ""
-	if b.cfg.Access.NoIndex {
-		noindex = `<meta name="robots" content="noindex">` + "\n"
+	var buf bytes.Buffer
+	if err := b.theme.RootIndex(&buf, theme.PageData{
+		SiteTitle: b.siteTitle(),
+		Lang:      b.cfg.Site.Language,
+		NoIndex:   b.cfg.Access.NoIndex,
+	}); err != nil {
+		return err
 	}
-	lang := b.cfg.Site.Language
-	ui := theme.UIStrings(lang)
-	if lang == "" {
-		lang = ui["language_code"]
-	}
-	html := "<!doctype html>\n<html lang=\"" + template.HTMLEscapeString(lang) + "\"><head><meta charset=\"utf-8\">\n" +
-		noindex +
-		"<meta http-equiv=\"refresh\" content=\"0; url=view/\">\n" +
-		"<title>" + template.HTMLEscapeString(b.siteTitle()) + "</title></head>\n" +
-		"<body><a href=\"view/\">" + template.HTMLEscapeString(ui["open_site"]) + "</a></body></html>\n"
-	return os.WriteFile(filepath.Join(outDir, "index.html"), []byte(html), 0o644)
+	return os.WriteFile(filepath.Join(outDir, "index.html"), buf.Bytes(), 0o644)
 }
 
 // write404Page emits a standalone not-found page at the site root. Static

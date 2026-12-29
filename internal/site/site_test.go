@@ -871,6 +871,44 @@ site:
 	return repo
 }
 
+func TestBuildRootRedirect(t *testing.T) {
+	repo := newAgentTestRepo(t)
+	outDir, _, err := buildSite(t, repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := readOutput(t, outDir, "index.html")
+	for _, want := range []string{
+		`<html lang="zh-CN">`,
+		`<meta name="robots" content="noindex">`,
+		`<meta http-equiv="refresh" content="0; url=view/">`,
+		`<main aria-label="正在加载…">`,
+		`<a href="view/" aria-label="打开站点">`,
+		`<span class="mark" aria-hidden="true"><svg`,
+		`prefers-reduced-motion`,
+	} {
+		assertContains(t, page, want)
+	}
+	assertNotContains(t, page, `src=`)
+	assertNotContains(t, page, `<link`)
+	assertNotContains(t, page, `<script`)
+
+	outDir, _, err = buildSiteWithConfig(t, repo, func(cfg *config.Config) {
+		cfg.Site.Language = "en"
+		cfg.Site.Title = "Docs & <Notes>"
+		cfg.Access.NoIndex = false
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	page = readOutput(t, outDir, "index.html")
+	assertContains(t, page, `<html lang="en">`)
+	assertContains(t, page, `<title>Docs &amp; &lt;Notes&gt;</title>`)
+	assertContains(t, page, `<main aria-label="Loading…">`)
+	assertContains(t, page, `<a href="view/" aria-label="Open site">`)
+	assertNotContains(t, page, `noindex`)
+}
+
 func TestBuildRootIndexHTMLKeepsMirror(t *testing.T) {
 	repo := t.TempDir()
 	runGit(t, repo, "init", "-b", "main")

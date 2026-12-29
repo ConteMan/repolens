@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### 中文
+
+- 站点根页面跳转时仅显示居中的 Repolens 折页标志和加载环。点击标志可手动进入站点。页面支持深色模式和减少动态效果偏好。
+
+### English
+
+- The root redirect page now shows just the Repolens mark and a loading ring. Select the mark to open the site manually. The page supports dark mode and reduced motion.
+
 ## [1.12.0] - 2026-12-14
 
 ### 中文
