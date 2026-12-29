@@ -232,7 +232,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Project skeleton: CLI scaffold, design docs, ADRs, CI quality gate.
 - Vendored Mermaid v11.16.0 UMD build for local-only diagram rendering.
 
-[Unreleased]: https://github.com/ConteMan/repolens/compare/v1.12.0...HEAD
+[Unreleased]: https://github.com/ConteMan/repolens/compare/v1.12.1...HEAD
+[1.12.1]: https://github.com/ConteMan/repolens/compare/v1.12.0...v1.12.1
 [1.12.0]: https://github.com/ConteMan/repolens/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/ConteMan/repolens/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/ConteMan/repolens/compare/v1.9.0...v1.10.0
