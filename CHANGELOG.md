@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.12.2] - 2026-12-29
+
+### 中文
+
+- 内置 Mermaid 升级至 12.4.1。流程图默认使用 ELK 布局，圆角折线和分开的箭头让多分支关系更清晰。图表背景与正文融为一体，窄屏可在宽流程图内横向滚动。已有站点重新构建后生效。
+
+### English
+
+- Upgraded the bundled Mermaid to 12.4.1. Flowcharts now use ELK by default, with rounded orthogonal lines and separate arrowheads for branches. Diagrams blend into the page background. On narrow screens, scroll horizontally within wide flowcharts. Rebuild existing sites to apply the update.
+
 ## [1.12.1] - 2026-12-29
 
 ### 中文
@@ -232,7 +242,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Project skeleton: CLI scaffold, design docs, ADRs, CI quality gate.
 - Vendored Mermaid v11.16.0 UMD build for local-only diagram rendering.
 
-[Unreleased]: https://github.com/ConteMan/repolens/compare/v1.12.1...HEAD
+[Unreleased]: https://github.com/ConteMan/repolens/compare/v1.12.2...HEAD
+[1.12.2]: https://github.com/ConteMan/repolens/compare/v1.12.1...v1.12.2
 [1.12.1]: https://github.com/ConteMan/repolens/compare/v1.12.0...v1.12.1
 [1.12.0]: https://github.com/ConteMan/repolens/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/ConteMan/repolens/compare/v1.10.0...v1.11.0

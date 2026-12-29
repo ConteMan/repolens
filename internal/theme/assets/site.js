@@ -1313,10 +1313,20 @@
     window.mermaid.initialize({
       startOnLoad: false,
       securityLevel: "strict",
+      fontFamily: getComputedStyle(document.documentElement).getPropertyValue("--font-body").trim(),
       theme: window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "default"
     });
     if (typeof window.mermaid.run === "function") {
-      window.mermaid.run({ querySelector: ".mermaid" });
+      window.mermaid.run({
+        querySelector: ".mermaid",
+        postRenderCallback: function (id) {
+          var svg = document.getElementById(id);
+          if (svg && svg.matches("svg.flowchart") && svg.viewBox.baseVal.width > 0) {
+            // Keep the default 16px labels at 12px or larger on narrow screens.
+            svg.style.minWidth = svg.viewBox.baseVal.width * 0.75 + "px";
+          }
+        }
+      });
     } else if (typeof window.mermaid.init === "function") {
       window.mermaid.init(undefined, document.querySelectorAll(".mermaid"));
     }

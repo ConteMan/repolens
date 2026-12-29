@@ -24,7 +24,7 @@
    - pjax：拦截站内浏览页链接，fetch 目标页并替换内容区 / 顶栏 / TOC / 树高亮 ＋ history.pushState，失败回退整页跳转；
    - 站点新鲜度：按 spec 016 探测 `_assets/snapshot.json`；新快照只显示可访问更新提示和重新加载操作，网络失败静默降级。
    - 无 JS 时一切可读可导航（`<details>` 或默认展开态兜底）。
-4. **Mermaid**：vendor `mermaid.min.js`（UMD 构建，版本写入文件头注释与 CHANGELOG）到 `_assets/`；仅 `HasMermaid` 的页面注入 `<script defer>` 与初始化调用。
+4. **Mermaid**：vendor `mermaid.min.js`（UMD 构建，版本写入文件头注释与 CHANGELOG）到 `_assets/`；仅 `HasMermaid` 的页面注入 `<script defer>` 与初始化调用。首次访问与站内切页使用相同的严格安全模式和系统明暗主题。流程图默认由 Mermaid 内置 ELK 布局，使用带圆角的正交连线，分支汇入时分开箭头。保留文档中的图表源码与自定义配色，图表容器背景透明，宽图可在容器内横向滚动。
 5. **三级定制**：
    - `theme.vars` → 内联 `:root` 覆盖（site 层传入）；
    - `theme.css` → 复制该文件到 `_assets/custom.css` 并在 layout 末尾引入；

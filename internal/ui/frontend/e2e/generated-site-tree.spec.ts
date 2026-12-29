@@ -20,7 +20,15 @@ test.beforeAll(async () => {
   mkdirSync(join(repository, "docs", "deeply", "nested"), { recursive: true });
   writeFileSync(join(repository, "README.md"), "# Home\n");
   writeFileSync(join(repository, currentPath), "# Current file\n\nCurrent `content`.\n\n```js {linenos=inline}\n  const message = '<hello>';\n\n  console.log(message);\n```\n");
-  writeFileSync(join(repository, "docs", "other.md"), "# Other file\n");
+  writeFileSync(join(repository, "docs", "other.md"), "# Other file\n\n[Diagrams](diagrams.md)\n");
+  const diagrams = [
+    '%%{init: {"flowchart": {"curve": "basis"}}}%%\nflowchart TD\nA & B & C & D & E --> Result\nstyle Result fill:#fff2c7',
+    "sequenceDiagram\nAlice->>Bob: Hello",
+    "classDiagram\nAnimal <|-- Dog",
+    "stateDiagram-v2\n[*] --> Ready",
+    "gantt\ndateFormat YYYY-MM-DD\nBuild :2026-01-01, 2d",
+  ];
+  writeFileSync(join(repository, "docs", "diagrams.md"), diagrams.map(source => "```mermaid\n" + source + "\n```").join("\n\n"));
   for (let index = 0; index < 64; index += 1) {
     const section = join(repository, "docs", "generated", `section-${String(index).padStart(2, "0")}`);
     mkdirSync(section, { recursive: true });
@@ -914,4 +922,30 @@ test("filters filenames when the preview denies browser storage access", async (
   await page.locator("#tree-src input").fill("other.md");
   await expect(page.locator("#tree-src [data-tree-matches] li.file")).toHaveCount(1);
   await expect(page.locator("#tree-src [data-tree-scroll]")).toBeHidden();
+});
+
+
+test("renders local Mermaid diagrams on navigation and reload with distinct flowchart inputs", async ({ page }) => {
+  await page.goto(`${siteURL}/view/docs/other.md/`);
+  await expect(page.locator('script[src$="mermaid.min.js"]')).toHaveCount(0);
+  await page.locator('#content a[href*="diagrams.md"]').click();
+  const charts = page.locator("pre.mermaid > svg");
+  await expect(charts).toHaveCount(5);
+  await expect(page.locator("pre.mermaid").first()).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  const edges = charts.first().locator("path.flowchart-link");
+  await expect(edges).toHaveCount(5);
+  const inputs = await edges.evaluateAll(paths => paths.map(path => {
+    const edge = path as SVGPathElement;
+    return Math.round(edge.getPointAtLength(edge.getTotalLength()).x);
+  }));
+  expect(new Set(inputs).size).toBe(5);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.reload();
+  await expect(charts).toHaveCount(5);
+  await expect(page.locator("pre.mermaid .error-icon")).toHaveCount(0);
+  await expect.poll(() => charts.first().evaluate(svg =>
+    svg.getBoundingClientRect().width / (svg as SVGSVGElement).viewBox.baseVal.width
+  )).toBeGreaterThanOrEqual(0.749);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

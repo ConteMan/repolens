@@ -1,5 +1,11 @@
 # Repolens 桌面版更新记录
 
+## 1.12.2
+
+内置 Mermaid 升级至 12.4.1。流程图默认使用 ELK 布局，圆角折线和分开的箭头让多分支关系更清晰。图表背景与正文融为一体，窄屏可在宽流程图内横向滚动。已有站点重新构建后生效。
+
+Upgraded the bundled Mermaid to 12.4.1. Flowcharts now use ELK by default, with rounded orthogonal lines and separate arrowheads for branches. Diagrams blend into the page background. On narrow screens, scroll horizontally within wide flowcharts. Rebuild existing sites to apply the update.
+
 ## 1.12.1
 
 生成的站点在跳转时显示居中的 Repolens 折页标志和加载环。点击标志可手动进入站点。重新构建并部署已有站点即可使用新样式。
