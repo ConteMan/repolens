@@ -27,7 +27,8 @@ func (linkTransformer) Transform(doc *ast.Document, _ text.Reader, pc parser.Con
 		switch n := n.(type) {
 		case *ast.Link:
 			n.Destination = rewriteDestination(n.Destination, ref, false)
-			return ast.WalkSkipChildren, nil
+			// Linked images need their own repository-relative source URL.
+			return ast.WalkContinue, nil
 		case *ast.Image:
 			n.Destination = rewriteDestination(n.Destination, ref, true)
 			return ast.WalkSkipChildren, nil

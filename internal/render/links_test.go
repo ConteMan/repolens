@@ -65,7 +65,7 @@ func TestLinkRewriteBranches(t *testing.T) {
 func TestLinkRewriteASTTransformer(t *testing.T) {
 	t.Parallel()
 
-	src := []byte("[doc](other.md#part)\n\n![pic](picture.png)\n")
+	src := []byte("[doc](other.md#part)\n\n![pic](picture.png)\n\n[![linked](picture.png)](other.md)\n")
 	got, err := NewMarkdown().Render(src, PageRef{
 		Path: "docs/guide/current.md",
 		Resolve: func(target string) string {
@@ -85,6 +85,7 @@ func TestLinkRewriteASTTransformer(t *testing.T) {
 	html := string(got.HTML)
 	requireContains(t, html, `href="../other.md/#part"`)
 	requireContains(t, html, `src="../../../../docs/guide/picture.png"`)
+	requireContains(t, html, `<a href="../other.md/"><img src="../../../../docs/guide/picture.png" alt="linked"`)
 }
 
 func TestRelTo(t *testing.T) {
